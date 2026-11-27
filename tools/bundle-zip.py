@@ -15,7 +15,7 @@ paquete, packaging/ (la clave pública que firma las versiones) y los archivos
 ocultos.  Los scripts conservan su permiso de ejecución.
 
 build/release se crea en la carpeta del programa si hace falta (tools/release.py
-lo publica desde allí y lo borra al final; dist/ no se usa); --output da otra
+lo publica desde allí, guarda una copia en dist/ y lo borra al final); --output da otra
 carpeta.  Si alguno de los archivos del zip tiene cambios que aún no están en un
 commit, lo advierte, porque el zip toma los archivos tal como están ahora.
 """
@@ -28,7 +28,7 @@ import sys
 import zipfile
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # (above tools/)
-DIST = os.path.join(HERE, "build", "release")  # (not dist/: see tools/release.py)
+DIST = os.path.join(HERE, "build", "release")  # (not dist/, which gets a copy: see tools/release.py)
 NAME = "py-schematron.el"
 
 #  What is in the repository but not part of the program
