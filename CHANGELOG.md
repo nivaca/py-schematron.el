@@ -10,6 +10,9 @@ zip files, are on
 
 ## Unreleased
 
+- The copy of py-schematron.py agrees in number in its text report when
+  there is one offender ("1 infracción", not "1 infracciones").
+
 - `tools/zenodo.py`: the description of the deposit is now the whole
   README of the tag, in HTML. The draft also gets the contributor (the
   project leader), the languages, the copyright, the repository on GitHub,

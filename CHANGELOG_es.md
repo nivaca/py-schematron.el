@@ -10,6 +10,9 @@ archivos zip, están en
 
 ## Sin publicar
 
+- La copia de py-schematron.py concuerda en número en su informe de
+  texto cuando hay una sola infracción («1 infracción», no «1 infracciones»).
+
 - `tools/zenodo.py`: la descripción del depósito es ahora el README entero
   de la etiqueta, en HTML. El borrador recibe además el colaborador (el
   director del proyecto), los idiomas, el copyright, el repositorio en

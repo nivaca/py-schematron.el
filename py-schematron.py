@@ -782,7 +782,10 @@ def informe_texto(res, verbose=False, max_list=50):
     for e in errores:
         print(f"[ERROR XPath] regla '{e['message'][:50]}': {e['error']} "
               f"({e['nodes']} nodos)", file=sys.stderr)
-    print(f"\n== {Path(res['file']).name} — {len(infracciones)} infracciones "
+    # singular o plural según el número
+    n_inf = len(infracciones)
+    rotulo = 'infracción' if n_inf == 1 else 'infracciones'
+    print(f"\n== {Path(res['file']).name} — {n_inf} {rotulo} "
           f"({res['seconds']:.1f}s) ==")
     if errores:
         print(f"[!] {sum(e['nodes'] for e in errores)} evaluaciones fallidas "
@@ -790,7 +793,10 @@ def informe_texto(res, verbose=False, max_list=50):
     for msg, n in Counter(i['message'] for i in infracciones).most_common():
         print(f"{n:5d}  {msg[:100]}")
     if verbose and infracciones:
-        print(f"\n-- detalle (primeras {min(max_list, len(infracciones))}) --")
+        # "primera" con una sola, "primeras N" con varias
+        n_det = min(max_list, n_inf)
+        cuantas = 'primera' if n_det == 1 else f'primeras {n_det}'
+        print(f"\n-- detalle ({cuantas}) --")
         for i in infracciones[:max_list]:
             print(f"  l.{i['line'] or '?':>6}  [{i['xml_id'] or '—'}]  "
                   f"{i['text'][:140]}")
