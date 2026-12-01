@@ -8,7 +8,7 @@ zip files, are on
 [py-schematron](https://codeberg.org/nivaca/py-schematron/releases), as
 `emacs-vVERSION`.
 
-## Unreleased
+## 1.1.0 — 2026-12-01 (py-schematron.py 2.8)
 
 - The copy of the installers comes from py-schematron with its new `--link`
   mode (for clones; the package does not use it).
