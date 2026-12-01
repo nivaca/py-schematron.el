@@ -2,37 +2,50 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Nicolas Vaughan <nicolasvaughan@proton.me>
 # This file is part of py-schematron. See the LICENSE file for details.
-"""Install py-schematron on Linux, macOS or Windows (or remove it).
+"""Instala py-schematron en Linux, macOS o Windows (o lo quita).
 
-    python3 install.py [--version X] [--from ZIP-OR-FOLDER] [--no-tei-stylesheets]
-                       [--force] [--uninstall]
+    python3 install.py [--version X] [--from ZIP-O-CARPETA] [--no-tei-stylesheets]
+                       [--bin CARPETA] [--force] [--uninstall]
+    python3 install.py --link [--bin CARPETA] [--force] [--uninstall]
 
-It needs Python 3.15 or later, and only Python's standard library: install.sh
-(Linux, macOS) and install.ps1 (Windows) find such a Python and run it.  It
-needs no administrator rights, and leaves the system's Python alone.
+Necesita Python 3.15 o posterior, y solo su biblioteca estándar: install.sh
+(Linux, macOS) e install.ps1 (Windows) buscan ese Python y lo ejecutan con
+él.  No pide derechos de administrador, y deja en paz el Python del sistema.
+Los complementos de los editores llevan una copia de installers/ y la
+ejecutan cuando se les pide instalar saxonche y lxml.
 
-* A folder of its own: ~/.local/share/py-schematron (Linux; $XDG_DATA_HOME
-  if set), ~/Library/Application Support/py-schematron (macOS) or
-  %LOCALAPPDATA%\\py-schematron (Windows), holding:
-  - program/: the release, from the zip of the latest release on GitHub
-    (or Codeberg, if GitHub can't be reached), of --version X, or the zip
-    or folder (a clone) given with --from; with the two TEI stylesheets
-    that -o needs (odds/extract-isosch.xsl and common/functions.xsl), from
-    TEIC/Stylesheets, unless --no-tei-stylesheets;
-  - venv/: a Python environment with saxonche and lxml, from pip.
-* The commands, which run the program with that environment:
-  - Linux and macOS: py-schematron.py and py-schematron-all.py (and
-    py-schematron-all.sh, its former name), in ~/bin if
-    it exists, or else in ~/.local/bin;
-  - Windows: py-schematron and py-schematron-all (.cmd files), in the
-    folder's bin\\, which is added to the user's PATH.
+Instalación normal:
 
-An existing command of the same name that this installer did not make (a
-link made by py-schematron-install.py from a clone, say) is left alone,
-unless --force.  Run it again to update to the latest release: the cache of
-downloaded schemas is kept.  --uninstall removes the folder and the
-commands, and nothing else.
+* Una carpeta propia: ~/.local/share/py-schematron (Linux; $XDG_DATA_HOME si
+  está definida), ~/Library/Application Support/py-schematron (macOS) o
+  %LOCALAPPDATA%\\py-schematron (Windows), con:
+  - program/: la versión, tomada del zip de la última publicada en GitHub (o
+    en Codeberg, si GitHub no responde), de --version X, o del zip o la
+    carpeta (un clon) que dé --from; con las dos hojas de TEI que -o necesita
+    (odds/extract-isosch.xsl y common/functions.xsl), de TEIC/Stylesheets,
+    salvo con --no-tei-stylesheets;
+  - venv/: un entorno de Python con saxonche y lxml, desde pip.
+* Las órdenes, que ejecutan el programa con ese entorno:
+  - Linux y macOS: py-schematron.py y py-schematron-all.py (y
+    py-schematron-all.sh, su nombre anterior), en ~/bin si existe, si no en
+    ~/.local/bin (o en --bin CARPETA);
+  - Windows: py-schematron y py-schematron-all (archivos .cmd), en el bin\\
+    de la carpeta, que se añade al PATH del usuario.
+
+Con --link (Linux y macOS, desde un clon): en lugar de copiar una versión,
+enlaza las órdenes a los scripts del clon en que está este instalador, para
+desarrollar en él: un `git pull` actualiza las órdenes enseguida.  No hace
+entorno ni descarga nada; los scripts corren con el python3 del PATH, que
+necesita saxonche y lxml (el instalador lo comprueba y dice cómo
+instalarlas).  --link --uninstall quita solo los enlaces a ese clon.
+
+Una orden del mismo nombre que este instalador no hizo se deja intacta,
+salvo con --force (que en --link solo reemplaza enlaces, nunca archivos).
+Volver a ejecutarlo actualiza a la última versión, y conserva el caché de
+esquemas descargados.  --uninstall quita la carpeta y las órdenes, y nada
+más.
 """
+
 
 from __future__ import annotations
 
@@ -48,6 +61,9 @@ import zipfile
 from pathlib import Path
 
 NAME = "py-schematron"
+# The description of --help (the module docstring is the Spanish one)
+DESCRIPTION = ("Install py-schematron on Linux, macOS or Windows, or link a clone's "
+               "scripts as commands (--link), or remove them (--uninstall).")
 MINIMUM = (3, 15)
 GITHUB = "https://github.com/nivaca/py-schematron"
 CODEBERG = "https://codeberg.org/nivaca/py-schematron"
@@ -84,9 +100,12 @@ def python_of(venv: Path) -> Path:
     return venv / ("Scripts/python.exe" if windows() else "bin/python")
 
 
-def bin_folder() -> Path:
-    """Where the commands go: on Windows the folder's bin\\ (added to the
-    PATH); elsewhere ~/bin if it exists, or else ~/.local/bin."""
+def bin_folder(chosen: Path | None = None) -> Path:
+    """Where the commands go: CHOSEN (--bin) if given; on Windows the
+    folder's bin\\ (added to the PATH); elsewhere ~/bin if it exists, or
+    else ~/.local/bin."""
+    if chosen:
+        return Path(chosen).expanduser()
     if windows():
         return home_of_app() / "bin"
     home_bin = Path.home() / "bin"
@@ -330,7 +349,7 @@ def install(args) -> None:
             notes.append(warning)
     python = make_venv(venv)
     install_libraries(python)
-    folder = bin_folder()
+    folder = bin_folder(args.bin)
     say(f"The commands, in {folder}:")
     notes += write_commands(folder, commands(program, python), args.force)
     if windows():
@@ -352,16 +371,128 @@ def install(args) -> None:
         say(f"- {note}")
 
 
-def uninstall() -> None:
+# ------------------------------------------------------------------ --link
+
+# Los scripts del clon que --link enlaza, y los nombres de antes de la 2.0
+LINKED = ("py-schematron.py", "py-schematron-all.py", "py-schematron-all.sh")
+OLD_NAMES = ("py-xmlvalidate.py", "py-xmlvalidate-all.sh")
+
+
+def clone_folder() -> Path:
+    """The clone this installer is in (the folder above installers/), for --link."""
+    clone = Path(__file__).resolve().parent.parent
+    missing = [name for name in LINKED if not (clone / name).is_file()]
+    if missing:
+        # (p. ej. la copia que llevan los complementos, o una descargada por install.sh)
+        raise SystemExit(f"install.py: --link links the scripts of the clone of py-schematron this "
+                         f"installer is in, but {clone} has no {', '.join(missing)}. Run it from "
+                         f"a clone: sh installers/install.sh --link")
+    return clone
+
+
+def linked_here(link: Path, clone: Path) -> bool:
+    """Whether LINK is a symbolic link to one of the clone's scripts."""
+    return link.is_symlink() and Path(os.path.realpath(link)).parent == clone
+
+
+def remove_old_links(folder: Path, clone: Path) -> None:
+    """Remove the links of the former names (py-xmlvalidate, until 1.21) that
+    pointed to this program: dangling ones, or ones into the clone."""
+    for name in OLD_NAMES:
+        link = folder / name
+        if link.is_symlink() and Path(os.readlink(link)).name == name and \
+                (not link.exists() or linked_here(link, clone)):
+            link.unlink()
+            say(f"  removed {link} (the former name)")
+
+
+def link_python() -> str | None:
+    """What to say about the python3 that the linked scripts run with
+    (#!/usr/bin/env python3), or None if it has what they need."""
+    python = shutil.which("python3")
+    if not python:
+        return "there is no python3 on the PATH; the scripts need one (3.15 or later), with saxonche and lxml."
+    probe = subprocess.run([python, "-c", "import sys; assert sys.version_info >= (3, 15), "
+                            "sys.version.split()[0]; import saxonche, lxml"],
+                           capture_output=True, text=True)
+    if probe.returncode == 0:
+        return None
+    # el motivo, en una línea: la versión, o la biblioteca que falta
+    why = (probe.stderr.strip().splitlines() or ["it cannot run them"])[-1]
+    return (f"the scripts will run with {python}, which can't run them yet ({why}). Install the "
+            f"libraries for it ({python} -m pip install --user saxonche lxml), or put first on your "
+            f"PATH a Python 3.15 or later that has them, such as a virtual environment's bin/.")
+
+
+def link(args) -> int:
+    """--link: the commands are links to the clone's scripts."""
+    if windows():
+        raise SystemExit("install.py: --link is for Linux and macOS; on Windows, install from the "
+                         "clone with: installers\\install.ps1 --from .")
+    clone, folder = clone_folder(), bin_folder(args.bin)
+    folder.mkdir(parents=True, exist_ok=True)
+    say(f"Linking the commands in {folder} to the clone {clone}:")
+    remove_old_links(folder, clone)
+    left = 0
+    for name in LINKED:
+        target, command = clone / name, folder / name
+        target.chmod(target.stat().st_mode | 0o111)
+        if linked_here(command, clone) and os.path.realpath(command) == str(target):
+            say(f"  {command} already points there")
+            continue
+        if ours(command) or (command.is_symlink() and (args.force or not command.exists())):
+            # una orden de la instalación normal, otro enlace (con --force) o uno roto
+            command.unlink()
+        elif command.exists() or command.is_symlink():
+            what = f"a link to {os.readlink(command)}" if command.is_symlink() else "a file"
+            say(f"  {command} is {what}, not made by this installer: left alone "
+                f"(--force replaces a link, never a file)")
+            left += 1
+            continue
+        command.symlink_to(target)
+        say(f"  {command} -> {target}")
+    notes = []
+    if not on_path(folder):
+        notes.append(f'{folder} is not on your PATH, so the commands need their full path: add it, '
+                     f'for instance with export PATH="{folder}:$PATH" in ~/.profile (bash), or '
+                     f'fish_add_path {folder} (fish).')
+    python = link_python()
+    if python:
+        notes.append(python)
+    say()
+    say("The commands run the clone's scripts: a git pull there updates them." if not left else
+        f"{left} command(s) were left alone, see above.")
+    for note in notes:
+        say(f"- {note}")
+    return 1 if left else 0
+
+
+def unlink(args) -> int:
+    """--link --uninstall: remove the links to the clone, and nothing else."""
+    clone, folder = clone_folder(), bin_folder(args.bin)
+    say(f"Removing the links in {folder} to the clone {clone}:")
+    remove_old_links(folder, clone)
+    for name in LINKED:
+        command = folder / name
+        if linked_here(command, clone):
+            command.unlink()
+            say(f"  removed {command}")
+        elif command.exists() or command.is_symlink():
+            say(f"  {command} does not point to the clone: left alone")
+    return 0
+
+
+def uninstall(args) -> None:
     home = home_of_app()
-    folder = bin_folder()
+    folder = bin_folder(args.bin)
     for name in commands(home / "program", python_of(home / "venv")):
         target = folder / name
         if ours(target):
             target.unlink()
             say(f"  removed {target}")
         elif target.exists() or target.is_symlink():
-            say(f"  {target} was not made by this installer: left alone")
+            say(f"  {target} was not made by this installer: left alone"
+                + (" (a link to a clone: --link --uninstall removes it)" if target.is_symlink() else ""))
     if windows():
         remove_from_user_path(str(folder))
     if home.exists():
@@ -374,18 +505,29 @@ def main(argv: list[str] | None = None) -> int:
     if sys.version_info < MINIMUM:
         raise SystemExit("install.py: py-schematron needs Python %d.%d or later; this is %s (%s)"
                          % (MINIMUM + (sys.version.split()[0], sys.executable)))
-    parser = argparse.ArgumentParser(prog="install.py", description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(prog="install.py", description=DESCRIPTION)
     parser.add_argument("--version", help="this release instead of the latest (e.g. 2.0)")
     parser.add_argument("--from", dest="source", metavar="ZIP-OR-FOLDER",
                         help="install this release zip, or this folder (a clone), instead of downloading")
     parser.add_argument("--no-tei-stylesheets", action="store_true",
                         help="don't download the two TEI stylesheets that -o needs")
+    parser.add_argument("--link", action="store_true",
+                        help="Linux, macOS: make the commands links to the scripts of the clone "
+                             "this installer is in (no download, no environment), for development")
+    parser.add_argument("--bin", type=Path, metavar="FOLDER",
+                        help="put the commands here (default: ~/bin if it exists, else ~/.local/bin)")
     parser.add_argument("--force", action="store_true",
-                        help="replace commands of the same name that this installer did not make")
-    parser.add_argument("--uninstall", action="store_true", help="remove what this installed")
+                        help="replace commands of the same name that this installer did not make "
+                             "(with --link, links only, never files)")
+    parser.add_argument("--uninstall", action="store_true",
+                        help="remove what this installed (with --link, the links to the clone)")
     args = parser.parse_args(argv)
+    if args.link and (args.version or args.source or args.no_tei_stylesheets):
+        parser.error("--link takes no --version, --from or --no-tei-stylesheets: it links this clone")
+    if args.link:
+        return unlink(args) if args.uninstall else link(args)
     if args.uninstall:
-        uninstall()
+        uninstall(args)
     else:
         install(args)
     return 0

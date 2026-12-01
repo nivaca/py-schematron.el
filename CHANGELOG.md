@@ -10,6 +10,9 @@ zip files, are on
 
 ## Unreleased
 
+- The copy of the installers comes from py-schematron with its new `--link`
+  mode (for clones; the package does not use it).
+
 - **`M-x py-schematron-setup` installs saxonche and lxml.** The package
   now carries a copy of py-schematron's installers (`installers/`), and
   the command runs it, after asking: `install.sh` with `sh`, or

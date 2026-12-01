@@ -10,6 +10,9 @@ archivos zip, están en
 
 ## Sin publicar
 
+- La copia de los instaladores viene de py-schematron con su nuevo modo
+  `--link` (para clones; el paquete no lo usa).
+
 - **`M-x py-schematron-setup` instala saxonche y lxml.** El paquete lleva
   ahora una copia de los instaladores de py-schematron (`installers/`), y
   la orden la ejecuta después de preguntar: `install.sh` con `sh`, o
