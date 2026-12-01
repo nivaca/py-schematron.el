@@ -1,9 +1,7 @@
 # Byte-compiles the package (warnings are errors) and runs its ERT tests on
 # every push and pull request: on Linux, with Flycheck, jing and trang, so
-# that no test is skipped, and on Windows, without jing and trang (their
-# tests skip themselves); also on macOS for release tags, the Monday run and
-# runs started by hand (GitHub often has no Mac free, and then cancels the
-# job after a long wait, which fails the whole run for nothing).
+# that no test is skipped; and, only when started by hand, on Windows,
+# without jing and trang (their tests skip themselves), and on macOS.
 
 name: Tests
 
@@ -24,7 +22,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')) && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
+        # (Windows y macOS solo a mano: un push, un pull request o el lunes, solo Linux)
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:

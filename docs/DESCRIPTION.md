@@ -240,8 +240,8 @@ misplaced element, reuses the cached conversion, never replaces a schema
 chosen by hand, and gets its vacuous schema back.
 
 On GitHub the package is byte-compiled with warnings as errors, checked
-with package-lint, and tested on Linux and Windows at every push and on
-macOS for each release.  `tools/release.py` runs the tests again before
+with package-lint, and tested on Linux at every push, and on Windows and
+macOS when the workflow is started by hand.  `tools/release.py` runs the tests again before
 each release, and checks that the files downloaded from Codeberg and
 GitHub are the ones it uploaded.  The package was also installed with
 `package-vc-install` and with Straight into empty profiles, and tried on
