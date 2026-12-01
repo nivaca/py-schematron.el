@@ -374,7 +374,7 @@ Since 1.21 py-schematron.py gives its own errors in JSON too; this
 is for Python's own failures, and for older scripts.
 PYTHON is the interpreter that was used."
   (if (string-match "No module named '?\\(saxonche\\|lxml\\)" stderr)
-      (format "The Python interpreter \"%s\" does not have the '%s' library.  The easiest fix is py-schematron's installer, whose Python the package finds by itself (see the README); or set `py-schematron-python' to a Python that has saxonche and lxml, or install them into this one: %s -m pip install saxonche lxml"
+      (format "The Python interpreter \"%s\" does not have the '%s' library.  The easiest fix is M-x py-schematron-setup, which installs them with py-schematron's installer; or set `py-schematron-python' to a Python that has saxonche and lxml, or install them into this one: %s -m pip install saxonche lxml"
               python (match-string 1 stderr) python)
     (let ((lines (seq-remove
                   (lambda (l)
@@ -596,7 +596,7 @@ A check still under way in the buffer is cancelled first."
                      (cond
                       ((stringp fatal) fatal)
                       (code (py-schematron--explain-failure stderr python))
-                      (t (format "Could not run the Python interpreter \"%s\".  Install py-schematron with its installer, whose Python the package finds by itself, or set `py-schematron-python' to a Python that has saxonche and lxml (M-x py-schematron-check-setup)."
+                      (t (format "Could not run the Python interpreter \"%s\".  Install saxonche and lxml with M-x py-schematron-setup, or set `py-schematron-python' to a Python that has them (M-x py-schematron-check-setup)."
                                python)))
                      :error "py-schematron")))
            (let* ((items (py-schematron--json-items json))
@@ -1390,7 +1390,7 @@ Also says which checker, Flycheck or Flymake, is used."
          (lines nil))
     (cl-flet ((say (ok text) (push (concat (if ok "  ok   " "  NO   ") text) lines)))
       (if (not python)
-          (say nil (format "Python: \"%s\" not found.  Run py-schematron's installer, or set `py-schematron-python'."
+          (say nil (format "Python: \"%s\" not found.  Run M-x py-schematron-setup, or set `py-schematron-python'."
                            (py-schematron--python)))
         (let ((probe (with-temp-buffer
                        (cons (let ((coding-system-for-read 'utf-8))
@@ -1400,10 +1400,20 @@ Also says which checker, Flycheck or Flymake, is used."
           (say (eq (car probe) 0)
                (if (eq (car probe) 0)
                    (format "Python: %s (%s), with saxonche and lxml" python (car (split-string (cdr probe) "\n")))
-                 (format "Python: %s cannot import saxonche and lxml.  Install them: %s -m pip install saxonche lxml"
+                 (format "Python: %s cannot import saxonche and lxml.  Install them with M-x py-schematron-setup, or: %s -m pip install saxonche lxml"
                          python python)))))
       (say (file-readable-p script)
            (format "Script: %s%s" script (if (file-readable-p script) "" " (missing; set `py-schematron-script')")))
+      ;; la copia del instalador que usa M-x py-schematron-setup
+      (let ((installer (seq-find #'file-readable-p
+                                 (mapcar (lambda (d) (car (last (py-schematron--setup-command d))))
+                                         (py-schematron--installers-candidates)))))
+        (say installer (if installer
+                           (format "Installer: %s (M-x py-schematron-setup; it installs in %s%s)"
+                                   installer (py-schematron--installer-home)
+                                   (if (file-executable-p (py-schematron--installer-python))
+                                       ", where it is installed" ", where it is not installed yet"))
+                         "Installer: the package's installers/ folder is missing; reinstall the package")))
       (say jing (if jing (format "jing: %s" (string-join jing " "))
                   (format "jing: %S not found, nor a jing.jar in JING_JAR; the RelaxNG check is skipped (optional)"
                           py-schematron-jing)))
@@ -1425,6 +1435,159 @@ Also says which checker, Flycheck or Flymake, is used."
         (insert "py-schematron setup\n\n" (string-join (nreverse lines) "\n") "\n")
         (special-mode))
       (display-buffer (current-buffer)))))
+
+;;;; Installing saxonche and lxml
+
+(defconst py-schematron--setup-buffer "*py-schematron install*"
+  "Buffer where `py-schematron-setup' shows what the installer prints.")
+
+(defun py-schematron--installer-home ()
+  "The folder of py-schematron's installer: its venv/ is in there."
+  ;; venv/bin/python (o venv/Scripts/python.exe): tres niveles más arriba
+  (let ((dir (py-schematron--installer-python)))
+    (dotimes (_ 3) (setq dir (directory-file-name (file-name-directory dir))))
+    dir))
+
+(defun py-schematron--installers-candidates ()
+  "Where the package's copy of py-schematron's installers/ may be.
+Next to this file, or after following the symbolic link to this
+file (Straight builds the package from links to its clone), as for
+`py-schematron--script-candidates'."
+  (let* ((dir py-schematron--directory)
+         (real (file-name-directory
+                (file-truename (expand-file-name "py-schematron.el" dir)))))
+    (delete-dups (mapcar (lambda (d) (file-name-as-directory (expand-file-name "installers" d)))
+                         (list dir real)))))
+
+(defun py-schematron--setup-command (folder &optional system)
+  "The command line that runs py-schematron's installer in FOLDER.
+SYSTEM is `system-type' unless given.  install.sh (Linux, macOS) and
+install.ps1 (Windows) find Python 3.15 or later and run install.py
+with it."
+  (if (eq (or system system-type) 'windows-nt)
+      ;; PowerShell no ejecuta scripts sin firmar salvo con Bypass
+      (list "powershell" "-NoProfile" "-ExecutionPolicy" "Bypass"
+            "-File" (expand-file-name "install.ps1" folder))
+    (list "sh" (expand-file-name "install.sh" folder))))
+
+(defun py-schematron--setup-filter (process text)
+  "Insert TEXT, from the installer PROCESS, at the end of its buffer."
+  (when (buffer-live-p (process-buffer process))
+    (with-current-buffer (process-buffer process)
+      (let ((inhibit-read-only t)
+            ;; las ventanas que miraban el final lo siguen mirando
+            (followers (seq-filter (lambda (w) (= (window-point w) (point-max)))
+                                   (get-buffer-window-list (current-buffer) nil t))))
+        (save-excursion
+          (goto-char (point-max))
+          (insert (string-replace "\r" "" text)))
+        (dolist (w followers) (set-window-point w (point-max)))))))
+
+(defun py-schematron--setup-reason (text)
+  "The installer's own explanation of a failure, from its output TEXT.
+The last lines that say something, up to three, joined; nil if none.
+The command line echoed at the top is left out."
+  (let ((lines (seq-remove (lambda (l) (or (string-empty-p l) (string-prefix-p "$ " l)))
+                           (mapcar #'string-trim (split-string text "\n")))))
+    (and lines (string-join (last lines 3) " "))))
+
+(defun py-schematron--setup-sentinel (process _event)
+  "When the installer PROCESS ends, say how it went.
+If it worked, check again the buffers where `py-schematron-mode' is on."
+  (when (memq (process-status process) '(exit signal))
+    (let* ((code (process-exit-status process))
+           (python (py-schematron--installer-python))
+           (ok (and (eq (process-status process) 'exit) (= code 0)
+                    (file-executable-p python)))
+           ;; el motivo de un fallo: las últimas líneas que escribió el instalador
+           (reason (and (not ok) (buffer-live-p (process-buffer process))
+                        (with-current-buffer (process-buffer process)
+                          (py-schematron--setup-reason (buffer-string))))))
+      (when (buffer-live-p (process-buffer process))
+        (with-current-buffer (process-buffer process)
+          (let ((inhibit-read-only t))
+            (save-excursion
+              (goto-char (point-max))
+              (insert (if ok
+                          (format "\nDone: the package now runs py-schematron.py with %s.\n" python)
+                        (format "\nThe installer failed (exit code %s)%s.\n%s"
+                                code
+                                (if (and (= code 0) (not (file-executable-p python)))
+                                    (format ": it ended, but there is no %s" python)
+                                  "")
+                                (concat
+                                 "Common causes: no Python 3.15 or later (install it, then run\n"
+                                 "M-x py-schematron-setup again); no venv module (Debian, Ubuntu:\n"
+                                 "sudo apt install python3.15-venv); no internet, or GitHub, Codeberg\n"
+                                 "or PyPI unreachable (the installer downloads the release, the TEI\n"
+                                 "stylesheets, saxonche and lxml).  See the README, \"Before you start\".\n"))))))))
+      (cond
+       ((not ok)
+        (message "py-schematron: the installer failed (exit code %s): %s  (All its messages: buffer %s.)"
+                 code (or reason "it gave no message") py-schematron--setup-buffer))
+       (py-schematron-python
+        ;; un intérprete elegido a mano tiene precedencia sobre el del instalador
+        (message "py-schematron: saxonche and lxml are installed, but `py-schematron-python' is %S; set it to nil to use %s"
+                 py-schematron-python python))
+       (t
+        (dolist (b (buffer-list))
+          ;; (a check may kill buffers further on in the list)
+          (when (buffer-live-p b)
+            (with-current-buffer b
+              (when (and py-schematron-mode (trusted-content-p))
+                (py-schematron--start-check)))))
+        (message "py-schematron: saxonche and lxml are installed; the open documents are checked again"))))))
+
+;;;###autoload
+(defun py-schematron-setup (&optional arguments)
+  "Install saxonche and lxml with py-schematron's installer.
+It runs the copy of the installer that comes with this package
+\(installers/install.sh, or install.ps1 on Windows), after asking.
+The installer finds Python 3.15 or later and makes, in a folder of
+its own, a Python environment with saxonche and lxml, together with
+the latest release of py-schematron and its commands; while
+`py-schematron-python' is nil, the package then uses that Python by
+itself.  It needs the internet, and no administrator rights.  Its
+messages are shown in the buffer *py-schematron install*.  Run it
+again to update.
+
+From Lisp, ARGUMENTS is a list of further arguments for the
+installer, such as (\"--from\" \"~/py-schematron\"), and nothing
+is asked."
+  (interactive)
+  (let* ((folder (or (seq-find (lambda (d) (file-readable-p (car (last (py-schematron--setup-command d)))))
+                               (py-schematron--installers-candidates))
+                     (user-error "py-schematron: the package's installers/ folder is missing; reinstall the package")))
+         (command (append (py-schematron--setup-command folder) arguments))
+         (buffer (get-buffer-create py-schematron--setup-buffer)))
+    (when (get-buffer-process buffer)
+      (user-error "py-schematron: the installer is already running (see %s)" py-schematron--setup-buffer))
+    (when (or (not (called-interactively-p 'any))
+              (yes-or-no-p
+               (format "Install py-schematron in %s, with saxonche and lxml?  It needs Python 3.15 or later and the internet, and adds the commands py-schematron.py and py-schematron-all.py.  "
+                       (py-schematron--installer-home))))
+      (with-current-buffer buffer
+        (let ((inhibit-read-only t))
+          (erase-buffer)
+          (insert "$ " (mapconcat #'shell-quote-argument command " ") "\n\n"))
+        (special-mode))
+      (display-buffer buffer)
+      (condition-case err
+          ;; desde la carpeta del instalador: la del búfer puede no existir, o ser remota
+          (let ((default-directory (file-name-as-directory (expand-file-name folder))))
+            (make-process :name "py-schematron-setup" :buffer buffer :command command
+                        :connection-type 'pipe :noquery t
+                        :filter #'py-schematron--setup-filter
+                          :sentinel #'py-schematron--setup-sentinel))
+        ;; sin sh (o sin PowerShell) no hay instalador que valga
+        (file-error
+         (let ((why (format "py-schematron: %s could not be started (%s); install saxonche and lxml by hand, as the README says under \"Before you start\""
+                            (car command) (error-message-string err))))
+           (with-current-buffer buffer
+             (let ((inhibit-read-only t))
+               (goto-char (point-max))
+               (insert why "\n")))
+           (message "%s" why)))))))
 
 ;;;###autoload
 (defun py-schematron-goto-rule ()

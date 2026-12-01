@@ -31,8 +31,8 @@ para Zenodo (NOMBRE-VERSIÓN-source.tar.gz).  En orden, el script:
 
   1. comprueba: que está en main, sin nada fuera de un commit, con una etiqueta
      nueva o ya puesta en este commit, que encontró las notas de la versión,
-     (en un complemento) que su copia de py-schematron.py es igual a la de
-     ../py-schematron, que la clave de firma está en gpg y que existe
+     (en un complemento) que sus copias de py-schematron.py y de los
+     instaladores son iguales a las de ../py-schematron, que la clave de firma está en gpg y que existe
      packaging/RPM-GPG-KEY-REPO, su clave pública;
   2. corre las pruebas (las suites de unittest de los programas, cada archivo
      en un proceso propio, todos a la vez, con tools/test.py; las pruebas ERT
@@ -364,7 +364,8 @@ class Emacs:
     def footer(self, name):
         return ("With Straight: `M-x straight-pull-package RET py-schematron`, then restart "
                 f"Emacs.\n\nFile: `{name}`, the package, its copy of py-schematron.py, the "
-                "README, the changelog, the tests and the trang installer.")
+                "README, the changelog, the tests, py-schematron's installers (for "
+                "`M-x py-schematron-setup`) and the trang installer.")
 
     @staticmethod
     def emacs():
@@ -605,13 +606,18 @@ def checks(k, notes_file):
                           f"{'README.md' if type(k) is Program else 'CHANGELOG.md'}); "
                           f"write them, or give --notes FILE")
     if isinstance(k, (Emacs, VSCode)):
-        main_script = ROOT.parent / "py-schematron" / "py-schematron.py"
-        if main_script.is_file():
-            if main_script.read_bytes() != (ROOT / "py-schematron.py").read_bytes():
-                raise Failure("This copy of py-schematron.py is not the same as "
-                              f"{main_script}; run tools/sync-plugins.py there and commit")
+        main = ROOT.parent / "py-schematron"
+        if (main / "py-schematron.py").is_file():
+            # el programa y los instaladores que el complemento lleva consigo
+            for rel in ("py-schematron.py", "installers/install.py", "installers/install.sh",
+                        "installers/install.ps1"):
+                ours = ROOT / rel
+                if not ours.is_file() or (main / rel).read_bytes() != ours.read_bytes():
+                    raise Failure(f"This copy of {rel} is not the same as {main / rel}; "
+                                  f"run tools/sync-plugins.py there and commit")
         else:
-            say(f"  (no {main_script} to compare the copy of py-schematron.py with)")
+            say(f"  (no {main / 'py-schematron.py'} to compare the copies of py-schematron.py "
+                f"and the installers with)")
     key, public = signing_key(), public_key(k.repo)
     if subprocess.run(["gpg", "--batch", "--list-secret-keys", key],
                       capture_output=True).returncode != 0:

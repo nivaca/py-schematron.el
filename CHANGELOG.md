@@ -10,6 +10,25 @@ zip files, are on
 
 ## Unreleased
 
+- **`M-x py-schematron-setup` installs saxonche and lxml.** The package
+  now carries a copy of py-schematron's installers (`installers/`), and
+  the command runs it, after asking: `install.sh` with `sh`, or
+  `install.ps1` with PowerShell on Windows. It needs Python 3.15 or later
+  and the internet. What the installer prints appears in the buffer
+  `*py-schematron install*` as it comes. If it fails, the buffer and the
+  echo area give the installer's own reason (its last lines) and the
+  common causes; if it works, the open buffers are checked again, or a
+  message says that `py-schematron-python` still names another Python.
+  The messages about a missing Python or library now point to the
+  command, and `M-x py-schematron-check-setup` also says where the
+  installer is and whether its Python is installed.
+- The copy of py-schematron.py also finds the TEI stylesheets that the
+  installer downloaded, so ODD schemas work after `M-x
+  py-schematron-setup`.
+- Six tests more (52): the command lines, the reason of a failure, a fake
+  installer that works and one that fails, and, with `PYSCH_SETUP=1`, the
+  real installer into a temporary home folder.
+
 - The copy of py-schematron.py agrees in number in its text report when
   there is one offender ("1 infracción", not "1 infracciones").
 

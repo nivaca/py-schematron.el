@@ -10,6 +10,25 @@ archivos zip, están en
 
 ## Sin publicar
 
+- **`M-x py-schematron-setup` instala saxonche y lxml.** El paquete lleva
+  ahora una copia de los instaladores de py-schematron (`installers/`), y
+  la orden la ejecuta después de preguntar: `install.sh` con `sh`, o
+  `install.ps1` con PowerShell en Windows. Necesita Python 3.15 o
+  posterior y conexión a internet. Lo que escribe el instalador aparece
+  en el búfer `*py-schematron install*` a medida que llega. Si falla, el
+  búfer y el área de eco dan el motivo del propio instalador (sus últimas
+  líneas) y las causas habituales; si funciona, se revisan de nuevo los
+  búferes abiertos, o un mensaje avisa de que `py-schematron-python` sigue
+  nombrando otro Python. Los mensajes sobre un Python o una biblioteca que
+  faltan señalan ahora la orden, y `M-x py-schematron-check-setup` dice
+  también dónde está el instalador y si su Python ya está instalado.
+- La copia de py-schematron.py encuentra también las hojas de TEI que
+  descargó el instalador, de modo que los esquemas ODD funcionan después de
+  `M-x py-schematron-setup`.
+- Seis pruebas más (52): las líneas de órdenes, el motivo de un fallo, un
+  instalador falso que funciona y otro que falla y, con `PYSCH_SETUP=1`, el
+  instalador real en una carpeta personal temporal.
+
 - La copia de py-schematron.py concuerda en número en su informe de
   texto cuando hay una sola infracción («1 infracción», no «1 infracciones»).
 

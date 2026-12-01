@@ -1133,4 +1133,97 @@ and the program's own --about; a missing Python is said, not an error."
         (with-current-buffer "*py-schematron about*"
           (should (string-search "was not found" (buffer-string))))))))
 
+;;;; M-x py-schematron-setup
+
+(ert-deftest pysch-setup-command ()
+  "The installer runs with sh, or with PowerShell on Windows."
+  (should (equal (py-schematron--setup-command "/p/installers/" 'gnu/linux)
+                 '("sh" "/p/installers/install.sh")))
+  (should (equal (car (py-schematron--setup-command "/p/installers/" 'windows-nt)) "powershell"))
+  (should (member "Bypass" (py-schematron--setup-command "/p/installers/" 'windows-nt)))
+  (should (string-suffix-p "install.ps1" (car (last (py-schematron--setup-command "/p/installers/" 'windows-nt))))))
+
+(ert-deftest pysch-setup-reason ()
+  "A failure is explained by the installer's last lines, not the command."
+  (should (equal (py-schematron--setup-reason "$ sh install.sh\n\nfirst\n\nsecond\n")
+                 "first second"))
+  (should (equal (py-schematron--setup-reason "a\nb\nc\nd\n") "b c d"))
+  (should-not (py-schematron--setup-reason "$ sh install.sh\n\n")))
+
+(ert-deftest pysch-setup-installers-found ()
+  "The package's own copy of the installers is found."
+  (should (seq-find (lambda (d) (file-readable-p (expand-file-name "install.sh" d)))
+                    (py-schematron--installers-candidates))))
+
+(defun pysch-test--fake-setup (script)
+  "Run `py-schematron-setup' with a fake install.sh holding SCRIPT.
+The installer's folder is a temporary XDG_DATA_HOME.  Returns (BUFFER-TEXT
+. MESSAGES)."
+  (let* ((tmp (make-temp-file "pysch-setup-" t))
+         (installers (expand-file-name "installers/" tmp))
+         (process-environment (cons (concat "XDG_DATA_HOME=" tmp) process-environment))
+         (messages nil)
+         (py-schematron-python nil))
+    (unwind-protect
+        (progn
+          (make-directory installers)
+          (with-temp-file (expand-file-name "install.sh" installers) (insert script))
+          (cl-letf (((symbol-function 'py-schematron--installers-candidates) (lambda () (list installers)))
+                    ((symbol-function 'message)
+                     (lambda (fmt &rest args) (push (apply #'format fmt args) messages))))
+            (let ((p (py-schematron-setup)))
+              (while (process-live-p p) (accept-process-output p 0.1))
+              ;; (the sentinel runs after the process ends)
+              (accept-process-output nil 0.2)))
+          (cons (with-current-buffer py-schematron--setup-buffer (buffer-string))
+                messages))
+      (delete-directory tmp t))))
+
+(ert-deftest pysch-setup-fake-success ()
+  "A run that makes the environment's Python says so."
+  (skip-unless (not (eq system-type 'windows-nt)))
+  (let ((r (pysch-test--fake-setup
+            "echo installing\nmkdir -p \"$XDG_DATA_HOME/py-schematron/venv/bin\"
+printf '#!/bin/sh\\n' > \"$XDG_DATA_HOME/py-schematron/venv/bin/python\"
+chmod +x \"$XDG_DATA_HOME/py-schematron/venv/bin/python\"\n")))
+    (should (string-prefix-p "$ sh " (car r)))
+    (should (string-search "installing" (car r)))
+    (should (string-search "Done: the package now runs py-schematron.py with" (car r)))
+    (should (seq-find (lambda (m) (string-search "saxonche and lxml are installed" m)) (cdr r)))))
+
+(ert-deftest pysch-setup-fake-failure ()
+  "A failure quotes the installer's own reason, and lists the common causes."
+  (skip-unless (not (eq system-type 'windows-nt)))
+  (let ((r (pysch-test--fake-setup
+            "echo 'install.sh: py-schematron needs Python 3.15 or later, and none was found.' >&2\nexit 1\n")))
+    (should (string-search "The installer failed (exit code 1)" (car r)))
+    (should (string-search "Common causes:" (car r)))
+    (should (seq-find (lambda (m) (and (string-search "exit code 1" m)
+                                       (string-search "needs Python 3.15 or later" m)))
+                      (cdr r)))))
+
+(ert-deftest pysch-setup-real ()
+  "The real installer, from the package's copy, into a temporary home.
+Only with PYSCH_SETUP=1 (it downloads saxonche and lxml from PyPI);
+PYSCH_SETUP_FROM names the py-schematron to install (default: the
+clone next to this one)."
+  (skip-unless (and (equal (getenv "PYSCH_SETUP") "1") (not (eq system-type 'windows-nt))))
+  (let* ((home (make-temp-file "pysch-home-" t))
+         (from (or (getenv "PYSCH_SETUP_FROM")
+                   (expand-file-name "../py-schematron" pysch-test--repo)))
+         (process-environment (append (list (concat "HOME=" home) (concat "XDG_DATA_HOME=" home "/data"))
+                                      process-environment))
+         (py-schematron-python nil)
+         ;; (a default-directory written with ~ would point into the new HOME)
+         (default-directory (file-name-as-directory home)))
+    (unwind-protect
+        (let ((p (py-schematron-setup (list "--from" from "--no-tei-stylesheets"))))
+          (while (process-live-p p) (accept-process-output p 0.5))
+          (accept-process-output nil 0.2)
+          (with-current-buffer py-schematron--setup-buffer
+            (should (string-search "Done: the package now runs py-schematron.py with" (buffer-string))))
+          (should (eq 0 (call-process (py-schematron--installer-python) nil nil nil
+                                      "-c" "import saxonche, lxml"))))
+      (delete-directory home t))))
+
 ;;; py-schematron-tests.el ends here

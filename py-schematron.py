@@ -187,11 +187,26 @@ def config_odd2rng() -> Path:
     return base / 'config.toml'
 
 
+def carpeta_instalador() -> Path:
+    """La carpeta program/ del instalador de py-schematron (installers/
+    install.py), donde deja las dos hojas de TEI que -o necesita."""
+    if sys.platform == 'win32':
+        base = Path(os.environ.get('LOCALAPPDATA') or Path.home() / 'AppData' / 'Local')
+    elif sys.platform == 'darwin':
+        base = Path.home() / 'Library' / 'Application Support'
+    else:
+        base = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share')
+    return base / 'py-schematron' / 'program'
+
+
 def hojas_tei():
     """(carpeta, de dónde) de las TEI Stylesheets para -o, o (None, motivo).
     En este orden: --stylesheets, la variable TEI_STYLESHEETS, el ajuste
     `stylesheets` del config.toml de ODD2RNG (una ruta relativa se toma desde
-    su carpeta), y por último odds/ y common/ junto a este script."""
+    su carpeta), odds/ y common/ junto a este script, y por último los de la
+    instalación que hizo el instalador (así las encuentra también la copia del
+    script que llevan los complementos, cuando su orden de instalación las
+    descargó)."""
     candidatas = []
     if HOJAS_TEI:
         candidatas.append((Path(HOJAS_TEI).expanduser(), '--stylesheets'))
@@ -209,12 +224,15 @@ def hojas_tei():
         except Exception as e:
             avisar_una_vez('odd2rng-config', f'no pude leer {conf}: {e}')
     candidatas.append((HERE, 'junto al script'))
+    candidatas.append((carpeta_instalador(), 'la instalación del instalador'))
+    implicitas = ('junto al script', 'la instalación del instalador')
     for carpeta, origen in candidatas:
         if (carpeta / 'odds' / 'extract-isosch.xsl').is_file():
             return carpeta.resolve(), origen
-        if origen != 'junto al script':     # (una indicación explícita que falla)
+        if origen not in implicitas:     # (una indicación explícita que falla)
             return None, f'{carpeta} ({origen}) no tiene odds/extract-isosch.xsl'
-    return None, 'ni --stylesheets, ni TEI_STYLESHEETS, ni el config.toml de ODD2RNG, ni odds/ junto al script'
+    return None, ('ni --stylesheets, ni TEI_STYLESHEETS, ni el config.toml de ODD2RNG, ni odds/ '
+                  f'junto al script, ni en la instalación del instalador ({carpeta_instalador()})')
 
 
 def extraer_sch(odd: Path, proc: PySaxonProcessor) -> Path:
@@ -227,8 +245,8 @@ def extraer_sch(odd: Path, proc: PySaxonProcessor) -> Path:
     if carpeta is None:
         morir(f"No encuentro las TEI Stylesheets para extraer el Schematron del "
               f"ODD: {origen}. Indica su carpeta (un clon de TEIC/Stylesheets) con "
-              f"--stylesheets o TEI_STYLESHEETS, o en el config.toml de ODD2RNG "
-              f"(véase README §2).")
+              f"--stylesheets o TEI_STYLESHEETS, o en el config.toml de ODD2RNG; o "
+              f"ejecuta el instalador de py-schematron, que las descarga (véase README §2).")
     xsl = carpeta / 'odds' / 'extract-isosch.xsl'
     evento('extraction', f"con las TEI Stylesheets de {carpeta} ({origen})",
            stylesheets=carpeta, origin=origen)
@@ -865,8 +883,8 @@ def main():
                     version=f'%(prog)s {__version__}')
     ap.add_argument('--stylesheets', metavar='CARPETA',
                     help='las TEI Stylesheets para -o (un clon de TEIC/Stylesheets); '
-                         'si no, TEI_STYLESHEETS, el config.toml de ODD2RNG, u '
-                         'odds/ y common/ junto al script')
+                         'si no, TEI_STYLESHEETS, el config.toml de ODD2RNG, '
+                         'odds/ y common/ junto al script, o las que descargó el instalador')
     ap.add_argument('--about', action=Acerca,
                     help='qué es este programa, de quién, con qué licencia y '
                          'dónde está, y con qué Python y bibliotecas corre')

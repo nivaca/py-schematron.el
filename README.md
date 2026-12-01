@@ -31,15 +31,24 @@ Emacs except Python (trang is optional, for nxml's schema).
 
 The package runs `py-schematron.py`, a Python program, and it needs
 **Python 3.15 or later with two libraries, `saxonche` and `lxml`.**
-Emacs does not install them for you.
+You install Python yourself (step 1); the two libraries the package can
+install for you, with `M-x py-schematron-setup` (step 2).
 
 1. **Python.** In a terminal, `python3 --version` should print 3.15 or
    higher. If it does not, install Python from your system's packages
    (`sudo dnf install python3.15`, `sudo apt install python3.15
    python3.15-venv`) or from <https://www.python.org/downloads/>.
 
-2. **The libraries,** with py-schematron's installer, which makes a Python
-   environment of its own with saxonche and lxml, in your user folders:
+2. **The libraries.** Once the package is installed (see
+   [Installation](#installation)), type `M-x py-schematron-setup`. It runs
+   py-schematron's installer, a copy of which comes with the package, and
+   installs saxonche and lxml in a Python environment of their own; while
+   `py-schematron-python` is nil, its default, the package then uses that
+   environment's Python by itself, so there is nothing to set.
+   [Installing saxonche and lxml](#installing-saxonche-and-lxml) explains
+   what it does, what you see, and what to do if it fails.
+
+   The same installer can be run from a terminal instead:
 
    ```sh
    curl -LsSf https://raw.githubusercontent.com/nivaca/py-schematron/main/installers/install.sh | sh
@@ -47,11 +56,9 @@ Emacs does not install them for you.
 
    On Windows, in PowerShell:
    `powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/nivaca/py-schematron/main/installers/install.ps1 | iex"`.
-   While `py-schematron-python` is nil, its default, the package uses that
-   environment's Python by itself, so there is nothing to set.
    py-schematron's
    [README](https://codeberg.org/nivaca/py-schematron#21-with-the-installer-linux-macos-windows)
-   explains the installer in detail.
+   explains the installer in detail, and how to remove what it installs.
 
    Or, to manage the Python yourself, a virtual environment of your own
    (recent systems refuse `pip install` outside one):
@@ -188,8 +195,60 @@ file is trusted, `py-schematron-check` and `py-schematron-refresh-schema`
 say why they cannot run, and `py-schematron-report` (which runs, since
 you asked for it) ends with the same note.
 
-Then `M-x py-schematron-check-setup` says whether Python, its libraries,
-the script and jing are in place.
+If saxonche and lxml are not installed yet, `M-x py-schematron-setup`
+installs them (see the next section). Then `M-x py-schematron-check-setup`
+says whether Python, its libraries, the script, the installer, jing and
+trang are in place.
+
+## Installing saxonche and lxml
+
+`M-x py-schematron-setup` runs the copy of py-schematron's installer that
+comes with the package, in its `installers/` folder: `install.sh` with
+`sh` on Linux and macOS, `install.ps1` with PowerShell on Windows. It
+asks first. The installer:
+
+- looks for Python 3.15 or later (it does not install Python itself);
+- makes a Python environment with saxonche and lxml, together with the
+  latest release of py-schematron and the two TEI stylesheets that ODD
+  schemas need, in one folder:
+
+  | System | Folder |
+  |---|---|
+  | Linux | `~/.local/share/py-schematron` (or `$XDG_DATA_HOME/py-schematron`) |
+  | macOS | `~/Library/Application Support/py-schematron` |
+  | Windows | `%LOCALAPPDATA%\py-schematron` |
+
+- adds the commands `py-schematron.py` and `py-schematron-all.py` for the
+  terminal (on Windows, `py-schematron` and `py-schematron-all`).
+
+It needs the internet (GitHub, or Codeberg if GitHub can't be reached, and
+PyPI) and no administrator rights, and takes from a few seconds to a minute
+or two. Emacs is not blocked meanwhile. Everything the installer prints
+appears in the buffer `*py-schematron install*` as it comes, after the
+command line it runs. At the end the buffer says how it went, and so does
+the echo area:
+
+- *saxonche and lxml are installed; the open documents are checked again*:
+  done, nothing to set.
+- *saxonche and lxml are installed, but `py-schematron-python' is "…"*: you
+  had set that option, which takes precedence; set it to nil to use the
+  installed Python.
+- *the installer failed (exit code N): …*: the message ends with the
+  installer's own reason, its last lines, and the buffer lists the common
+  causes. See the table below.
+
+Run the command again to update the libraries and py-schematron later on.
+The copy of `py-schematron.py` in the package also uses the TEI stylesheets
+the installer downloaded, so ODD schemas need nothing more.
+
+| What the message says | What to do |
+|---|---|
+| *py-schematron needs Python 3.15 or later, and none was found* | Install Python (step 1 of [Before you start](#before-you-start)). If Emacs was already running, restart it: the installer looks for Python on the `PATH` that Emacs gives its processes (`(getenv "PATH")`), which an Emacs started from the desktop may not share with your terminal. Then `M-x py-schematron-setup` again. |
+| *a Python environment could not be made … install python3-venv* | Debian and Ubuntu leave Python's `venv` module out: `sudo apt install python3.15-venv`, then run the command again. |
+| *the latest release could not be found*, *URLError*, *timed out*, or *Could not find a version that satisfies the requirement saxonche* | The installer could not reach GitHub, Codeberg or PyPI: check the connection (or the proxy) and try again. If PyPI has no saxonche for your system and Python, install the libraries by hand with another Python (step 2). |
+| *sh could not be started* (or *powershell could not be started*) | The installer needs `sh` or PowerShell. Install the libraries by hand (step 2). |
+| *the package's installers/ folder is missing* | The package was installed without it (a recipe that takes only the `.el` files, say). Install it as [Installation](#installation) says, or install the libraries by hand. |
+| Anything else | The buffer `*py-schematron install*` has everything the installer printed. |
 
 ## Flycheck or Flymake
 
@@ -288,7 +347,8 @@ feature off.
 | `py-schematron-recreate-nxml-schema` | Converts the document's schema for nxml again (with trang) and reloads it in every buffer that uses it |
 | `py-schematron-report` | Full report of the saved file, in a buffer with links to the lines |
 | `py-schematron-trust-file` | Trusts the file, or its folder, after asking; starts checking it |
-| `py-schematron-check-setup` | Says whether Python, saxonche, lxml, the script, jing and trang are found, and which checker is used |
+| `py-schematron-setup` | Installs saxonche and lxml with the copy of py-schematron's installer that comes with the package, after asking (see [Installing saxonche and lxml](#installing-saxonche-and-lxml)); run it again to update them |
+| `py-schematron-check-setup` | Says whether Python, saxonche, lxml, the script, the installer, jing and trang are found, and which checker is used |
 | `py-schematron-goto-rule` | Open the schema at the rule behind the Schematron error on this line: the assert or report, in the ODD or RelaxNG you edit (`M-,` returns). Worth a key in `nxml-mode-map` |
 | `py-schematron-about` | What the package is: its version, author, licence and links, and what its `py-schematron.py` says of itself (`--about`) |
 | `py-schematron-show-log` | What `py-schematron.py` and jing printed (schema detection, downloads, cache) |
@@ -348,6 +408,8 @@ The program itself is developed in
 package says which version of the program it carries
 ([CHANGELOG.md](CHANGELOG.md)). To use another copy, for example a clone
 of py-schematron, set `py-schematron-script` to its `py-schematron.py`.
+The same `tools/sync-plugins.py` keeps the copy of py-schematron's
+installers in `installers/` up to date, for `M-x py-schematron-setup`.
 
 ## Tests
 
@@ -363,6 +425,10 @@ PYSCH_PYTHON=~/.venvs/schematron/bin/python JING=jing \
 Without `PYSCH_PYTHON`, only the tests that read the programs' output run;
 without `FLYCHECK_DIR` (a folder with `flycheck.el`), the Flycheck tests are
 skipped, and without `PYSCH_TRANG` (trang's command line), the nxml ones.
+With `PYSCH_SETUP=1`, a test also runs the real installer through `M-x
+py-schematron-setup`, into a temporary home folder (it downloads saxonche
+and lxml from PyPI); `PYSCH_SETUP_FROM` names the py-schematron to
+install, by default the clone next to this one.
 
 ## Releases
 

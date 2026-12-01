@@ -12,7 +12,7 @@ editions of the SMTrad project, after the extension for Visual Studio
 Code had shown what such a tool should do in an editor.  It was called
 py-xmlvalidate until version 0.7.0, and lived in the `emacs/` folder of
 the program's repository until 0.2.0.  Here I explain how it was made, in
-seven stages.
+eight stages.
 
 py-schematron.el is free software, under the GNU General Public License,
 version 3 or later, like Emacs itself and Flycheck, which it uses when it
@@ -183,10 +183,39 @@ on GitHub with the tests.  Version 1.0.0 removed the former names, as
 0.9.1 had announced, together with `py-xmlvalidate.el`.  With that the
 package's names and settings are stable.
 
+8. Installing the libraries from Emacs
+--------------------------------------
+
+The package needs a Python with saxonche and lxml, and until then the
+way to get one was py-schematron's installer, typed in a terminal.  The
+two libraries cannot come with the package: they are compiled for each
+system and each version of Python, and saxonche alone is almost 40 MB.
+So the package now carries a copy of the installers, in `installers/`
+(the program's `tools/sync-plugins.py` puts it there, as it does with
+py-schematron.py), and `M-x py-schematron-setup` runs it, after asking:
+`install.sh` with `sh`, or `install.ps1` with PowerShell on Windows.  It
+finds its copy the way the package finds its py-schematron.py, also
+through Straight's links.  What the installer prints goes to the buffer
+`*py-schematron install*` as it comes; when it ends, the buffer and the
+echo area say how it went.  A failure gives the installer's last lines
+(that no Python 3.15 was found, for instance) and the usual causes; a
+success checks the open buffers again, or says that
+`py-schematron-python` still names another Python.
+`py-schematron-check-setup` now also says where the installer is, and
+whether its Python is already installed.
+
+The real installation in the tests found a problem at once: Emacs starts
+a process in the buffer's `default-directory`, which may not exist, or
+may be remote, and then the installer could not start.  The command now
+runs it from its own folder.  The installer also downloads the two TEI
+stylesheets that ODD schemas need, but into its own folder, where the
+package's py-schematron.py did not look; since then the program looks
+there too.
+
 Testing
 -------
 
-The package has 46 ERT tests (`test/py-schematron-tests.el`), run in a
+The package has 52 ERT tests (`test/py-schematron-tests.el`), run in a
 batch Emacs.  Some need no Python: they read the reports of
 py-schematron.py and jing, find the program (also through a link like
 Straight's), choose the jing command (a program, a `jing.jar`, or the one
@@ -198,8 +227,12 @@ check cancelled by a newer one, a remote schema refreshed from a small
 web server, a file outside `trusted-content` (its warning, the commands
 that refuse, the note at the end of its report, trusting it on request,
 and that the backend itself refuses it), accented messages, the report
-buffer and its links, and that no process or temporary copy is left
-behind.  Through Flycheck they check the same lines, layers and
+buffer and its links, that no process or temporary copy is left
+behind, and `M-x py-schematron-setup`: its command line on each system,
+the reason it gives for a failure, and runs of a fake installer that
+works and of one that fails.  With `PYSCH_SETUP=1` it also runs the real
+installer, into a temporary home folder, and checks that its Python
+imports saxonche and lxml.  Through Flycheck they check the same lines, layers and
 underlines, unsaved text, the trust rule, and that turning the mode off
 leaves Flycheck as it found it.  With trang, they check that nxml gets
 the schema and offers its elements, accepts `ed="#U2"`, finds a
