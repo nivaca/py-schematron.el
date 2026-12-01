@@ -49,11 +49,12 @@ para Zenodo (NOMBRE-VERSIÓN-source.tar.gz).  En orden, el script:
      no se comprueba;
   4. pone en el commit una etiqueta firmada (git tag --sign), la comprueba con
      git tag --verify contra la clave publicada y nada más, y sube main y la
-     etiqueta a Codeberg y a GitHub; una etiqueta sin firmar que ya esté allí,
+     etiqueta a GitHub y a Codeberg; una etiqueta sin firmar que ya esté allí,
      en el mismo commit, se reemplaza por la firmada;
-  5. crea la versión en Codeberg (con tea) y en GitHub (con gh), con las notas,
-     los archivos, las firmas, SHA256SUMS y la clave pública (y pone al día las
-     notas de una versión que ya existe);
+  5. crea la versión en GitHub (con gh) y después en Codeberg (por su API,
+     tools/codeberg.py, sin tea), con las notas, los archivos, las firmas,
+     SHA256SUMS y la clave pública (y pone al día las notas de una versión
+     que ya existe);
   6. descarga cada archivo de las dos forjas y lo compara con el local;
   7. reúne el depósito para Zenodo en build/zenodo/ (tools/zenodo.py collect:
      el árbol de la etiqueta, firmado, con SHA256SUMS y la clave pública, cada
@@ -75,8 +76,9 @@ final, cuando todo está publicado), y correrlo sobre una versión publicada
 antes de que hubiera firmas le añade lo que le falta.  --dry-run hace los pasos
 1 a 3 y dice lo que haría después.  Sin --yes, pregunta antes del paso 4.
 
-Necesita git, gpg (con la clave de firma), tea (con la sesión "codeberg"), gh
-(con la sesión de GitHub abierta) y, salvo con --no-zenodo, un token de Zenodo
+Necesita git, gpg (con la clave de firma), gh (con la sesión de GitHub
+abierta), un token de Codeberg (en $CODEBERG_TOKEN o en el login "codeberg" de
+~/.config/tea/config.yml) y, salvo con --no-zenodo, un token de Zenodo
 en $ZENODO_TOKEN o en el llavero.
 """
 
@@ -100,7 +102,7 @@ from pathlib import Path  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OWNER = "nivaca"
-FORGES = {"Codeberg": "codeberg.org", "GitHub": "github.com"}
+FORGES = {"GitHub": "github.com", "Codeberg": "codeberg.org"}  # (in this order: GitHub, then Codeberg)
 # La clave con que se firma todo lo publicado: la misma en todos los
 # proyectos del autor (la que fija packaging/build-rpm.sh en los que hacen
 # un RPM).  $SIGNING_KEY la cambia solo en una prueba o un caso raro.
@@ -479,52 +481,31 @@ def kind():
 
 # ------------------------------------------------------------------ the forges
 
-def tea_api(*args):
-    """tea api against Codeberg; the JSON it answers (tea retries are ours)."""
-    for attempt in range(3):
-        p = subprocess.run(["tea", "api", "--login", "codeberg", *args],
-                           cwd=ROOT, capture_output=True, text=True)
-        try:
-            return json.loads(p.stdout)
-        except json.JSONDecodeError:
-            if attempt == 2:
-                raise Failure(f"tea api {' '.join(args)}: {(p.stderr or p.stdout).strip()}")
-            time.sleep(3)
-
-
 def codeberg_release(k, tag, body, assets):
-    path = f"/repos/{OWNER}/{k.repo}/releases"
-    rel = tea_api(f"{path}/tags/{tag}")
-    if rel.get("id"):
-        say(f"  Codeberg: the release {tag} exists")
-        if (rel.get("body") or "").strip() != body.strip():
-            with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-                json.dump({"body": body}, f)
-            try:
-                tea_api("-X", "PATCH", f"{path}/{rel['id']}", "-d", f"@{f.name}")
-            finally:
-                os.unlink(f.name)
-            say("  Codeberg: its notes brought up to date")
-    else:
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-            json.dump({"tag_name": tag, "name": tag, "body": body}, f)
-        try:
-            rel = tea_api("-X", "POST", path, "-d", f"@{f.name}")
-        finally:
-            os.unlink(f.name)
-        if not rel.get("id"):
-            raise Failure(f"Codeberg did not make the release: {rel.get('message', rel)}"
-                          + ("\n(Is the repository's Releases unit on? PATCH has_releases true.)"
-                             if "release" in str(rel.get("message", "")).lower() else ""))
-        say(f"  Codeberg: release {tag} made")
-    attached = {a.get("name") for a in rel.get("assets") or []}
-    for asset in assets:
-        if asset.name in attached:
-            say(f"  Codeberg: {asset.name} is attached")
+    """The release on Codeberg, through its API (tools/codeberg.py), not tea."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import codeberg
+    repo = f"{OWNER}/{k.repo}"
+    try:
+        rel = codeberg.release(repo, tag)
+        if rel:
+            say(f"  Codeberg: the release {tag} exists")
+            if (rel.get("body") or "").strip() != body.strip():
+                codeberg.set_notes(repo, rel, body)
+                say("  Codeberg: its notes brought up to date")
         else:
-            run("tea", "releases", "assets", "create", "--login", "codeberg",
-                "--repo", f"{OWNER}/{k.repo}", tag, str(asset))
-            say(f"  Codeberg: {asset.name} attached")
+            rel = codeberg.make(repo, tag, tag, body)
+            say(f"  Codeberg: release {tag} made")
+        # un archivo ya adjunto se salta, como en GitHub
+        attached = {a.get("name") for a in rel.get("assets") or []}
+        for asset in assets:
+            if asset.name in attached:
+                say(f"  Codeberg: {asset.name} is attached")
+            else:
+                codeberg.upload(repo, tag, [asset], rel)
+                say(f"  Codeberg: {asset.name} attached")
+    except codeberg.CodebergError as e:
+        raise Failure(str(e)) from None
 
 
 def github_release(k, tag, body, assets):
@@ -633,8 +614,8 @@ def checks(k, notes_file):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="tools/release.py",
-        description="Test, build, tag, push and release the current version on Codeberg "
-                    "and GitHub, then check the downloads.")
+        description="Test, build, tag, push and release the current version on GitHub "
+                    "and Codeberg, then check the downloads.")
     parser.add_argument("--dry-run", action="store_true",
                         help="check, test and build, and say what would follow; change nothing")
     parser.add_argument("--yes", action="store_true", help="do not ask before tagging and pushing")
@@ -686,7 +667,7 @@ def main(argv=None):
         if args.dry_run:
             upload = " and upload it as a draft" if args.zenodo_draft else " and publish it"
             zenodo = "collect the deposit for Zenodo" + ("" if args.no_zenodo else upload)
-            say(f"== dry run: would tag {tag}, push main and {tag} to Codeberg and GitHub, "
+            say(f"== dry run: would tag {tag}, push main and {tag} to GitHub and Codeberg, "
                 f"release with these notes, {zenodo}, keep the zip, the .vsix and the source in "
                 f"{DIST.relative_to(ROOT)}/, and at the end delete "
                 f"{OUT.relative_to(ROOT)}/ and {ZENODO_OUT.relative_to(ROOT)}/:\n")
@@ -718,8 +699,9 @@ def main(argv=None):
             say(f"  {forge}: pushed main and {tag}"
                 + (" (the signed tag replaces the old one)" if ref.startswith("+") else ""))
         say("== releases")
-        codeberg_release(k, tag, body, assets)
+        # siempre GitHub primero, después Codeberg
         github_release(k, tag, body, assets)
+        codeberg_release(k, tag, body, assets)
         say("== check the downloads")
         verify(k, tag, assets)
         # The deposit for Zenodo: always made, uploaded and published unless --no-zenodo (a draft with --zenodo-draft)
