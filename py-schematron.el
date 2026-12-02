@@ -7,10 +7,10 @@
 ;; Version: 1.1.0
 ;; Package-Requires: ((emacs "31.1"))
 ;; Keywords: languages, xml, tools
-;; URL: https://codeberg.org/nivaca/py-schematron.el
+;; URL: https://github.com/nivaca/py-schematron.el
 
 ;; This file is part of py-schematron.el, the Emacs package of
-;; py-schematron (https://codeberg.org/nivaca/py-schematron).
+;; py-schematron (https://github.com/nivaca/py-schematron).
 
 ;; py-schematron is free software: you can redistribute it and/or modify
 ;; it under the terms of the GNU General Public License as published by
@@ -89,7 +89,7 @@
 (defgroup py-schematron nil
   "Schematron validation of XML/TEI documents with py-schematron.py."
   :group 'tools
-  :link '(url-link "https://codeberg.org/nivaca/py-schematron.el")
+  :link '(url-link "https://github.com/nivaca/py-schematron.el")
   :prefix "py-schematron-")
 
 (defconst py-schematron--directory
@@ -1518,8 +1518,8 @@ If it worked, check again the buffers where `py-schematron-mode' is on."
                                 (concat
                                  "Common causes: no Python 3.15 or later (install it, then run\n"
                                  "M-x py-schematron-setup again); no venv module (Debian, Ubuntu:\n"
-                                 "sudo apt install python3.15-venv); no internet, or GitHub, Codeberg\n"
-                                 "or PyPI unreachable (the installer downloads the release, the TEI\n"
+                                 "sudo apt install python3.15-venv); no internet, or GitHub or PyPI\n"
+                                 "unreachable (the installer downloads the release, the TEI\n"
                                  "stylesheets, saxonche and lxml).  See the README, \"Before you start\".\n"))))))))
       (cond
        ((not ok)
@@ -1659,11 +1659,9 @@ Below, what the package's py-schematron.py says of itself (its
                 "Author:   Nicolas Vaughan <nicolasvaughan@proton.me>\n"
                 "Licence:  GNU General Public License, version 3 or later\n"
                 "Code:     ")
-        (funcall link "https://codeberg.org/nivaca/py-schematron.el")
-        (insert "\n          ")
         (funcall link "https://github.com/nivaca/py-schematron.el")
         (insert "\nProgram:  ")
-        (funcall link "https://codeberg.org/nivaca/py-schematron")
+        (funcall link "https://github.com/nivaca/py-schematron")
         (insert (format "\n\nPackage:  %s\nChecker:  %s%s\nnxml:     %s\n"
                         (abbreviate-file-name (file-truename el))
                         (py-schematron--frontend)

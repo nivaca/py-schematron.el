@@ -850,10 +850,9 @@ esquema detectado por <?xml-model?>, como en oXygen.
 
 Autor:         Nicolas Vaughan <nicolasvaughan@proton.me>
 Licencia:      GNU General Public License, versión 3 o posterior
-Código:        https://codeberg.org/nivaca/py-schematron
-               https://github.com/nivaca/py-schematron
-Complementos:  https://codeberg.org/nivaca/py-schematron-vscode (VS Code)
-               https://codeberg.org/nivaca/py-schematron.el (Emacs)
+Código:        https://github.com/nivaca/py-schematron
+Complementos:  https://github.com/nivaca/py-schematron-vscode (VS Code)
+               https://github.com/nivaca/py-schematron.el (Emacs)
 
 Este script:   {Path(__file__).resolve()}
 Python:        {sys.version.split()[0]} ({sys.executable})

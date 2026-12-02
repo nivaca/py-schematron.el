@@ -2,11 +2,15 @@
 
 All notable changes to py-schematron for Emacs. The releases, with their
 zip files, are on
-[Codeberg](https://codeberg.org/nivaca/py-schematron.el/releases) and
 [GitHub](https://github.com/nivaca/py-schematron.el/releases). Until
 0.2.0 they were published in
-[py-schematron](https://codeberg.org/nivaca/py-schematron/releases), as
+[py-schematron](https://github.com/nivaca/py-schematron/releases), as
 `emacs-vVERSION`.
+
+## Unreleased
+
+- Releases are published on GitHub only; the Codeberg repository is no
+  longer kept up to date.
 
 ## 1.1.0 — 2026-12-01 (py-schematron.py 2.8)
 

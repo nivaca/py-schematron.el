@@ -242,8 +242,8 @@ chosen by hand, and gets its vacuous schema back.
 On GitHub the package is byte-compiled with warnings as errors, checked
 with package-lint, and tested on Linux at every push, and on Windows and
 macOS when the workflow is started by hand.  `tools/release.py` runs the tests again before
-each release, and checks that the files downloaded from Codeberg and
-GitHub are the ones it uploaded.  The package was also installed with
+each release, and checks that the files downloaded from GitHub are the
+ones it uploaded.  The package was also installed with
 `package-vc-install` and with Straight into empty profiles, and tried on
 the Latin edition, about 26,000 lines: Flycheck's check took 2.6
 seconds, nxml had the schema 0.7 seconds later and found no errors, and

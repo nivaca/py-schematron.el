@@ -2,7 +2,7 @@
 
 Checks XML documents, TEI editions in particular, against the Schematron
 rules of their schema, with `py-schematron.py`, the program of
-[py-schematron](https://codeberg.org/nivaca/py-schematron) (the package
+[py-schematron](https://github.com/nivaca/py-schematron) (the package
 carries its own copy; see [The copy of
 py-schematron.py](#the-copy-of-py-schematronpy)), and shows the
 problems with Flycheck when it is installed, or with Flymake, which comes
@@ -57,7 +57,7 @@ install for you, with `M-x py-schematron-setup` (step 2).
    On Windows, in PowerShell:
    `powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/nivaca/py-schematron/main/installers/install.ps1 | iex"`.
    py-schematron's
-   [README](https://codeberg.org/nivaca/py-schematron#21-with-the-installer-linux-macos-windows)
+   [README](https://github.com/nivaca/py-schematron#21-with-the-installer-linux-macos-windows)
    explains the installer in detail, and how to remove what it installs.
 
    Or, to manage the Python yourself, a virtual environment of your own
@@ -97,7 +97,7 @@ install for you, with `M-x py-schematron-setup` (step 2).
 
 ## Installation
 
-Any of these installs the package from Codeberg (or GitHub, with its URL).
+Any of these installs the package from GitHub.
 Each clones this repository, which includes the package's copy of
 `py-schematron.py`, so updating the package updates the script too.
 
@@ -107,14 +107,14 @@ In your init file:
 
 ```elisp
 (package-vc-install
- '(py-schematron :url "https://codeberg.org/nivaca/py-schematron.el"))
+ '(py-schematron :url "https://github.com/nivaca/py-schematron.el"))
 ```
 
 or, with `use-package`:
 
 ```elisp
 (use-package py-schematron
-  :vc (:url "https://codeberg.org/nivaca/py-schematron.el")
+  :vc (:url "https://github.com/nivaca/py-schematron.el")
   :hook (nxml-mode . py-schematron-mode))
 ```
 
@@ -127,7 +127,7 @@ With `use-package`:
 
 ```elisp
 (use-package py-schematron
-  :straight (:host codeberg :repo "nivaca/py-schematron.el")
+  :straight (:host github :repo "nivaca/py-schematron.el")
   :hook (nxml-mode . py-schematron-mode))
 ```
 
@@ -135,14 +135,14 @@ or without it:
 
 ```elisp
 (straight-use-package
- '(py-schematron :host codeberg :repo "nivaca/py-schematron.el"))
+ '(py-schematron :host github :repo "nivaca/py-schematron.el"))
 (add-hook 'nxml-mode-hook #'py-schematron-mode)
 ```
 
 Straight builds the package from links to its clone (the tests in `test/`
 are left out), and the package follows the link back to the clone to find
 its `py-schematron.py`. `M-x straight-pull-package RET py-schematron`
-updates it. From GitHub, use `:host github`.
+updates it.
 
 ### Moving from py-xmlvalidate
 
@@ -221,9 +221,8 @@ asks first. The installer:
 - adds the commands `py-schematron.py` and `py-schematron-all.py` for the
   terminal (on Windows, `py-schematron` and `py-schematron-all`).
 
-It needs the internet (GitHub, or Codeberg if GitHub can't be reached, and
-PyPI) and no administrator rights, and takes from a few seconds to a minute
-or two. Emacs is not blocked meanwhile. Everything the installer prints
+It needs the internet (GitHub and PyPI) and no administrator rights, and
+takes from a few seconds to a minute or two. Emacs is not blocked meanwhile. Everything the installer prints
 appears in the buffer `*py-schematron install*` as it comes, after the
 command line it runs. At the end the buffer says how it went, and so does
 the echo area:
@@ -245,7 +244,7 @@ the installer downloaded, so ODD schemas need nothing more.
 |---|---|
 | *py-schematron needs Python 3.15 or later, and none was found* | Install Python (step 1 of [Before you start](#before-you-start)). If Emacs was already running, restart it: the installer looks for Python on the `PATH` that Emacs gives its processes (`(getenv "PATH")`), which an Emacs started from the desktop may not share with your terminal. Then `M-x py-schematron-setup` again. |
 | *a Python environment could not be made … install python3-venv* | Debian and Ubuntu leave Python's `venv` module out: `sudo apt install python3.15-venv`, then run the command again. |
-| *the latest release could not be found*, *URLError*, *timed out*, or *Could not find a version that satisfies the requirement saxonche* | The installer could not reach GitHub, Codeberg or PyPI: check the connection (or the proxy) and try again. If PyPI has no saxonche for your system and Python, install the libraries by hand with another Python (step 2). |
+| *the latest release could not be found*, *URLError*, *timed out*, or *Could not find a version that satisfies the requirement saxonche* | The installer could not reach GitHub or PyPI: check the connection (or the proxy) and try again. If PyPI has no saxonche for your system and Python, install the libraries by hand with another Python (step 2). |
 | *sh could not be started* (or *powershell could not be started*) | The installer needs `sh` or PowerShell. Install the libraries by hand (step 2). |
 | *the package's installers/ folder is missing* | The package was installed without it (a recipe that takes only the `.el` files, say). Install it as [Installation](#installation) says, or install the libraries by hand. |
 | Anything else | The buffer `*py-schematron install*` has everything the installer printed. |
@@ -403,7 +402,7 @@ prefer `py-schematron-live-max-size`.
 The package carries its own copy of `py-schematron.py`, next to
 `py-schematron.el`, so that installing the package is all that is needed.
 The program itself is developed in
-[py-schematron](https://codeberg.org/nivaca/py-schematron), whose
+[py-schematron](https://github.com/nivaca/py-schematron), whose
 `tools/sync-plugins.py` copies each new version here; a release of this
 package says which version of the program it carries
 ([CHANGELOG.md](CHANGELOG.md)). To use another copy, for example a clone
@@ -437,8 +436,7 @@ install, by default the clone next to this one.
 `py-schematron.el`) from the files git tracks; `tools/release.py` publishes
 it from there and deletes `build/release/` (and the deposit for Zenodo, in
 `build/zenodo/`) at the end. Each
-release, on [Codeberg](https://codeberg.org/nivaca/py-schematron.el/releases)
-and [GitHub](https://github.com/nivaca/py-schematron.el/releases), is
+release, on [GitHub](https://github.com/nivaca/py-schematron.el/releases), is
 tagged `vVERSION` and has that zip attached; [CHANGELOG.md](CHANGELOG.md)
 lists them.
 

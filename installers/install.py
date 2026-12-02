@@ -19,9 +19,8 @@ Instalación normal:
 * Una carpeta propia: ~/.local/share/py-schematron (Linux; $XDG_DATA_HOME si
   está definida), ~/Library/Application Support/py-schematron (macOS) o
   %LOCALAPPDATA%\\py-schematron (Windows), con:
-  - program/: la versión, tomada del zip de la última publicada en GitHub (o
-    en Codeberg, si GitHub no responde), de --version X, o del zip o la
-    carpeta (un clon) que dé --from; con las dos hojas de TEI que -o necesita
+  - program/: la versión, tomada del zip de la última publicada en GitHub,
+    de --version X, o del zip o la carpeta (un clon) que dé --from; con las dos hojas de TEI que -o necesita
     (odds/extract-isosch.xsl y common/functions.xsl), de TEIC/Stylesheets,
     salvo con --no-tei-stylesheets;
   - venv/: un entorno de Python con saxonche y lxml, desde pip.
@@ -50,7 +49,6 @@ más.
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import shutil
 import subprocess
@@ -66,7 +64,6 @@ DESCRIPTION = ("Install py-schematron on Linux, macOS or Windows, or link a clon
                "scripts as commands (--link), or remove them (--uninstall).")
 MINIMUM = (3, 15)
 GITHUB = "https://github.com/nivaca/py-schematron"
-CODEBERG = "https://codeberg.org/nivaca/py-schematron"
 AGENT = {"User-Agent": "py-schematron-installer"}
 # The program's files, in a release zip or a clone
 PROGRAM_FILES = ("py-schematron.py", "py-schematron-all.py", "py-schematron-all.sh", "LICENSE",
@@ -115,24 +112,17 @@ def bin_folder(chosen: Path | None = None) -> Path:
 # ------------------------------------------------------------------ the release
 
 def latest_version() -> str:
-    """The latest release: GitHub's (where /releases/latest leads), or else Codeberg's."""
-    errors = []
+    """The latest release on GitHub (where /releases/latest leads)."""
     try:
         request = urllib.request.Request(f"{GITHUB}/releases/latest", headers=AGENT, method="HEAD")
         with urllib.request.urlopen(request, timeout=30) as answer:
             tag = answer.geturl().rstrip("/").rsplit("/", 1)[-1]
         if tag.startswith("v"):
             return tag[1:]
-        errors.append(f"GitHub: no release ({answer.geturl()})")
+        error = f"no release ({answer.geturl()})"
     except OSError as e:
-        errors.append(f"GitHub: {e}")
-    try:
-        api = CODEBERG.replace("codeberg.org/", "codeberg.org/api/v1/repos/") + "/releases/latest"
-        with urllib.request.urlopen(urllib.request.Request(api, headers=AGENT), timeout=30) as answer:
-            return json.load(answer)["tag_name"].lstrip("v")
-    except (OSError, ValueError, KeyError) as e:
-        errors.append(f"Codeberg: {e}")
-    raise SystemExit("install.py: the latest release could not be found (" + "; ".join(errors) + ")")
+        error = str(e)
+    raise SystemExit(f"install.py: the latest release could not be found (GitHub: {error})")
 
 
 def zip_name(version: str) -> str:
@@ -145,18 +135,15 @@ def download(url: str, target: Path) -> None:
 
 
 def fetch_release(version: str, folder: Path) -> Path:
-    """Download the zip of VERSION into FOLDER: from GitHub, or else Codeberg."""
+    """Download the zip of VERSION from GitHub into FOLDER."""
     target = folder / zip_name(version)
-    errors = []
-    for site in (GITHUB, CODEBERG):
-        url = f"{site}/releases/download/v{version}/{zip_name(version)}"
-        try:
-            download(url, target)
-            say(f"py-schematron {version}: {url}")
-            return target
-        except OSError as e:
-            errors.append(f"{site}: {e}")
-    raise SystemExit(f"install.py: there is no release {version} ({'; '.join(errors)})")
+    url = f"{GITHUB}/releases/download/v{version}/{zip_name(version)}"
+    try:
+        download(url, target)
+    except OSError as e:
+        raise SystemExit(f"install.py: there is no release {version} ({GITHUB}: {e})") from None
+    say(f"py-schematron {version}: {url}")
+    return target
 
 
 def unpack(source: Path, program: Path) -> None:

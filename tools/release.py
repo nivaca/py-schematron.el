@@ -49,13 +49,12 @@ para Zenodo (NOMBRE-VERSIÓN-source.tar.gz).  En orden, el script:
      no se comprueba;
   4. pone en el commit una etiqueta firmada (git tag --sign), la comprueba con
      git tag --verify contra la clave publicada y nada más, y sube main y la
-     etiqueta a GitHub y a Codeberg; una etiqueta sin firmar que ya esté allí,
-     en el mismo commit, se reemplaza por la firmada;
-  5. crea la versión en GitHub (con gh) y después en Codeberg (por su API,
-     tools/codeberg.py, sin tea), con las notas, los archivos, las firmas,
-     SHA256SUMS y la clave pública (y pone al día las notas de una versión
-     que ya existe);
-  6. descarga cada archivo de las dos forjas y lo compara con el local;
+     etiqueta a GitHub; una etiqueta sin firmar que ya esté allí, en el mismo
+     commit, se reemplaza por la firmada;
+  5. crea la versión en GitHub (con gh), con las notas, los archivos, las
+     firmas, SHA256SUMS y la clave pública (y pone al día las notas de una
+     versión que ya existe);
+  6. descarga cada archivo de GitHub y lo compara con el local;
   7. reúne el depósito para Zenodo en build/zenodo/ (tools/zenodo.py collect:
      el árbol de la etiqueta, firmado, con SHA256SUMS y la clave pública, cada
      firma comprobada solo con esa clave), lo sube a Zenodo y lo publica (un
@@ -67,7 +66,7 @@ para Zenodo (NOMBRE-VERSIÓN-source.tar.gz).  En orden, el script:
      guarda solo el más nuevo de cada clase (.zip, .vsix, .tar.gz; un .rpm,
      si lo hubiera), sin firmas ni SHA256SUMS;
   9. borra build/release/ y build/zenodo/ (y build/, si no queda nada más en
-     él): las forjas y Zenodo tienen lo que contenían, firmas incluidas.
+     él): GitHub y Zenodo tienen lo que contenían, firmas incluidas.
 
 Cada paso ya hecho se salta (una etiqueta firmada o una versión que existe, una
 firma que sigue comprobándose, un archivo ya adjunto), así que después de un
@@ -77,9 +76,8 @@ antes de que hubiera firmas le añade lo que le falta.  --dry-run hace los pasos
 1 a 3 y dice lo que haría después.  Sin --yes, pregunta antes del paso 4.
 
 Necesita git, gpg (con la clave de firma), gh (con la sesión de GitHub
-abierta), un token de Codeberg (en $CODEBERG_TOKEN o en el login "codeberg" de
-~/.config/tea/config.yml) y, salvo con --no-zenodo, un token de Zenodo
-en $ZENODO_TOKEN o en el llavero.
+abierta) y, salvo con --no-zenodo, un token de Zenodo en $ZENODO_TOKEN o en
+el llavero.  Las versiones se publican solo en GitHub.
 """
 
 import sys
@@ -102,7 +100,7 @@ from pathlib import Path  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OWNER = "nivaca"
-FORGES = {"GitHub": "github.com", "Codeberg": "codeberg.org"}  # (in this order: GitHub, then Codeberg)
+FORGES = {"GitHub": "github.com"}  # (the only forge where releases are published)
 # La clave con que se firma todo lo publicado: la misma en todos los
 # proyectos del autor (la que fija packaging/build-rpm.sh en los que hacen
 # un RPM).  $SIGNING_KEY la cambia solo en una prueba o un caso raro.
@@ -157,7 +155,7 @@ def glob_escape(text: str) -> str:
 
 def clean_up():
     """Once all is published: build/release/ and build/zenodo/ deleted, and build/ too if nothing else is in it
-    (keep_in_dist has copied the zip, the .vsix and the source to dist/; the forges and Zenodo have it all)."""
+    (keep_in_dist has copied the zip, the .vsix and the source to dist/; GitHub and Zenodo have it all)."""
     for folder in (OUT, ZENODO_OUT):
         if folder.exists():
             shutil.rmtree(folder)
@@ -481,33 +479,6 @@ def kind():
 
 # ------------------------------------------------------------------ the forges
 
-def codeberg_release(k, tag, body, assets):
-    """The release on Codeberg, through its API (tools/codeberg.py), not tea."""
-    sys.path.insert(0, str(ROOT / "tools"))
-    import codeberg
-    repo = f"{OWNER}/{k.repo}"
-    try:
-        rel = codeberg.release(repo, tag)
-        if rel:
-            say(f"  Codeberg: the release {tag} exists")
-            if (rel.get("body") or "").strip() != body.strip():
-                codeberg.set_notes(repo, rel, body)
-                say("  Codeberg: its notes brought up to date")
-        else:
-            rel = codeberg.make(repo, tag, tag, body)
-            say(f"  Codeberg: release {tag} made")
-        # un archivo ya adjunto se salta, como en GitHub
-        attached = {a.get("name") for a in rel.get("assets") or []}
-        for asset in assets:
-            if asset.name in attached:
-                say(f"  Codeberg: {asset.name} is attached")
-            else:
-                codeberg.upload(repo, tag, [asset], rel)
-                say(f"  Codeberg: {asset.name} attached")
-    except codeberg.CodebergError as e:
-        raise Failure(str(e)) from None
-
-
 def github_release(k, tag, body, assets):
     slug = f"{OWNER}/{k.repo}"
     p = subprocess.run(["gh", "release", "view", tag, "-R", slug, "--json", "assets,body"],
@@ -614,8 +585,8 @@ def checks(k, notes_file):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="tools/release.py",
-        description="Test, build, tag, push and release the current version on GitHub "
-                    "and Codeberg, then check the downloads.")
+        description="Test, build, tag, push and release the current version on GitHub, "
+                    "then check the downloads.")
     parser.add_argument("--dry-run", action="store_true",
                         help="check, test and build, and say what would follow; change nothing")
     parser.add_argument("--yes", action="store_true", help="do not ask before tagging and pushing")
@@ -667,7 +638,7 @@ def main(argv=None):
         if args.dry_run:
             upload = " and upload it as a draft" if args.zenodo_draft else " and publish it"
             zenodo = "collect the deposit for Zenodo" + ("" if args.no_zenodo else upload)
-            say(f"== dry run: would tag {tag}, push main and {tag} to GitHub and Codeberg, "
+            say(f"== dry run: would tag {tag}, push main and {tag} to GitHub, "
                 f"release with these notes, {zenodo}, keep the zip, the .vsix and the source in "
                 f"{DIST.relative_to(ROOT)}/, and at the end delete "
                 f"{OUT.relative_to(ROOT)}/ and {ZENODO_OUT.relative_to(ROOT)}/:\n")
@@ -699,9 +670,8 @@ def main(argv=None):
             say(f"  {forge}: pushed main and {tag}"
                 + (" (the signed tag replaces the old one)" if ref.startswith("+") else ""))
         say("== releases")
-        # siempre GitHub primero, después Codeberg
+        # solo en GitHub
         github_release(k, tag, body, assets)
-        codeberg_release(k, tag, body, assets)
         say("== check the downloads")
         verify(k, tag, assets)
         # The deposit for Zenodo: always made, uploaded and published unless --no-zenodo (a draft with --zenodo-draft)

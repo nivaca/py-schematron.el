@@ -1125,7 +1125,7 @@ and the program's own --about; a missing Python is said, not an error."
         (should (string-search "saxonche:" (buffer-string)))
         (should (string-match-p "^nxml:     " (buffer-string)))
         (goto-char (point-min))
-        (search-forward "https://codeberg.org/nivaca/py-schematron.el")
+        (search-forward "https://github.com/nivaca/py-schematron.el")
         (should (button-at (1- (point))))
         (should buffer-read-only))
       (let ((py-schematron-python "/no/such/python"))
