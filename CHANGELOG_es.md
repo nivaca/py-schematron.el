@@ -7,10 +7,18 @@ archivos zip, están en
 [py-schematron](https://github.com/nivaca/py-schematron/releases), como
 `emacs-vVERSION`.
 
-## Sin publicar
+## 1.1.1 — 2026-12-01 (py-schematron.py 2.9)
 
 - Las versiones se publican solo en GitHub; el repositorio de Codeberg ya
-  no se mantiene al día.
+  no se mantiene al día. La URL del paquete, el enlace de su grupo, el
+  texto de *About* y el mensaje de error de la instalación nombran solo
+  GitHub.
+- La copia de py-schematron.py es la de py-schematron 2.9, y de allí vienen
+  también las copias del instalador, de `tools/release.py` y de
+  `tools/zenodo.py`: el instalador descarga solo de GitHub.
+- Las pruebas en Windows y macOS corren solo cuando el flujo se inicia a
+  mano.
+- Los textos en español dicen «línea de comandos».
 
 ## 1.1.0 — 2026-12-01 (py-schematron.py 2.8)
 

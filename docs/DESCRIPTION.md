@@ -12,7 +12,7 @@ editions of the SMTrad project, after the extension for Visual Studio
 Code had shown what such a tool should do in an editor.  It was called
 py-xmlvalidate until version 0.7.0, and lived in the `emacs/` folder of
 the program's repository until 0.2.0.  Here I explain how it was made, in
-eight stages.
+nine stages.
 
 py-schematron.el is free software, under the GNU General Public License,
 version 3 or later, like Emacs itself and Flycheck, which it uses when it
@@ -211,6 +211,19 @@ runs it from its own folder.  The installer also downloads the two TEI
 stylesheets that ODD schemas need, but into its own folder, where the
 package's py-schematron.py did not look; since then the program looks
 there too.
+
+9. GitHub only
+--------------
+
+Until 1.1.0 every release went to Codeberg and to GitHub.  Since 1.1.1 the
+releases are published on GitHub only, as those of py-schematron are.
+The package's URL, its group's link, the About text and the message of
+a failed setup name GitHub alone, and the copies of py-schematron.py,
+its installer and the release tools come from py-schematron 2.9, where
+the same change was made: the installer no longer falls back to
+Codeberg, and `tools/release.py` has no Codeberg steps.  The repository on Codeberg stays, but it is no longer kept up
+to date.  The tests on Windows and macOS are now left for the runs I
+start by hand.
 
 Testing
 -------

@@ -1,4 +1,4 @@
-# py-schematron.el 1.1.0: descripción
+# py-schematron.el 1.1.1: descripción
 
 ## Análisis
 
