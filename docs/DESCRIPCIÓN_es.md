@@ -30,7 +30,7 @@ Al construir una categoría Unicode como `\p{P}`, `xsdre-range-list-union` fusio
 
 ### Windows
 
-Emacs en Windows lee la salida de los procesos con la página de códigos del sistema, de modo que el paquete la lee explícitamente como UTF-8, con el fin de línea detectado. Windows no tiene una orden `jing`: `py-schematron-jing` acepta un `jing.jar`, que se ejecuta con Java, o una línea de órdenes, y si no encuentra jing usa el `jing.jar` de la variable `JING_JAR`.
+Emacs en Windows lee la salida de los procesos con la página de códigos del sistema, de modo que el paquete la lee explícitamente como UTF-8, con el fin de línea detectado. Windows no tiene una orden `jing`: `py-schematron-jing` acepta un `jing.jar`, que se ejecuta con Java, o una línea de comandos, y si no encuentra jing usa el `jing.jar` de la variable `JING_JAR`.
 
 ### Instalar saxonche y lxml desde Emacs
 

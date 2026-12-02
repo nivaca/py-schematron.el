@@ -28,7 +28,7 @@ archivos zip, están en
 - La copia de py-schematron.py encuentra también las hojas de TEI que
   descargó el instalador, de modo que los esquemas ODD funcionan después de
   `M-x py-schematron-setup`.
-- Seis pruebas más (52): las líneas de órdenes, el motivo de un fallo, un
+- Seis pruebas más (52): las líneas de comandos, el motivo de un fallo, un
   instalador falso que funciona y otro que falla y, con `PYSCH_SETUP=1`, el
   instalador real en una carpeta personal temporal.
 
@@ -118,7 +118,7 @@ archivos zip, están en
 ## 0.10.0 — 2026-11-19
 
 - **jing en Windows.** `py-schematron-jing` puede indicar un `jing.jar`,
-  que el paquete ejecuta con Java (`java -jar`), o una línea de órdenes
+  que el paquete ejecuta con Java (`java -jar`), o una línea de comandos
   completa, como lista; si no encuentra el programa, usa el `jing.jar` que
   indique la variable `JING_JAR`. Windows no tiene la orden `jing`, así que
   antes la verificación de RelaxNG no podía ejecutarse allí.
