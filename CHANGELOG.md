@@ -7,6 +7,16 @@ zip files, are on
 [py-schematron](https://github.com/nivaca/py-schematron/releases), as
 `emacs-vVERSION`.
 
+## 1.1.2 — 2026-12-05 (py-schematron.py 2.9)
+
+- Many problems in a long document no longer freeze Emacs after a check:
+  they are placed in the buffer in one pass. 2,600 problems in a
+  64,000-line document took 10.5 seconds, and now take 0.04.
+- jing starts at the same time as py-schematron.py, with the schema of
+  the buffer's last check; if py-schematron.py names another, jing runs
+  again with that one. From the second check on, a 26,700-line edition
+  is checked in 0.38 seconds instead of 0.55.
+
 ## 1.1.1 — 2026-12-01 (py-schematron.py 2.9)
 
 - Releases are published on GitHub only; the Codeberg repository is no

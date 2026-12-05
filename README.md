@@ -391,10 +391,14 @@ default).
 
 Starting the check costs little (Python with its libraries loads in about
 15 ms); the time goes into the rules. A small document is checked in a
-tenth of a second; a 26,000-line edition, in about two seconds (with
-py-schematron.py 1.16 or later; the package carries 1.17). While a check
-runs, Flymake's mode-line indicator says so, and typing again cancels it
-and starts a new one, so nothing piles up. For very large files you may
+tenth of a second; a 26,700-line edition, Schematron and RelaxNG
+together, in about 0.4 seconds. jing runs at the same time as
+py-schematron.py, with the schema of the buffer's last check, so the
+first check of a document takes a little longer (0.55 seconds for that
+edition). Many problems cost little: 2,600 of them in a 64,000-line
+document are placed in the buffer in 0.04 seconds. While a check runs,
+Flymake's mode-line indicator says so, and typing again cancels it and
+starts a new one, so nothing piles up. For very large files you may
 prefer `py-schematron-live-max-size`.
 
 ## The copy of py-schematron.py

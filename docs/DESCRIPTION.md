@@ -12,7 +12,7 @@ editions of the SMTrad project, after the extension for Visual Studio
 Code had shown what such a tool should do in an editor.  It was called
 py-xmlvalidate until version 0.7.0, and lived in the `emacs/` folder of
 the program's repository until 0.2.0.  Here I explain how it was made, in
-nine stages.
+ten stages.
 
 py-schematron.el is free software, under the GNU General Public License,
 version 3 or later, like Emacs itself and Flycheck, which it uses when it
@@ -225,18 +225,49 @@ Codeberg, and `tools/release.py` has no Codeberg steps.  The repository on Codeb
 to date.  The tests on Windows and macOS are now left for the runs I
 start by hand.
 
+10. A faster check
+------------------
+
+On a long document with many problems, Emacs froze for some seconds after
+each check.  The programs were not the cause: they run in the
+background, and on a document of 64,000 lines with tei_all,
+py-schematron.py took 1.2 seconds and jing 0.4.  The time went into
+placing the problems in the buffer.  For each problem the package
+counted the lines of the whole buffer, and then went down from the
+first line to the problem's line, so 2,600 problems in that document
+took ten and a half seconds, all of them with Emacs frozen.  Since 1.1.2
+the package takes the lines of all the problems in order, in one pass
+down the buffer.  The same problems now take 0.04 seconds, and they are
+underlined exactly as before; I compared the two versions on three
+documents to be sure.
+
+Then I let jing start earlier.  It ran only after py-schematron.py had
+ended, because it needs the schema, and the program is the one that
+reads it from the document.  But the schema of a document almost never
+changes from one check to the next, so jing now starts with the schema
+of the last check, at the same time as py-schematron.py.  If the program
+names another schema, jing runs again with that one, and only its result
+counts; when the schema is to be downloaded again, jing waits for it, as
+before.  On an edition of about 26,700 lines a check takes 0.38 seconds
+instead of 0.55, from the second one on.  A server that keeps
+py-schematron.py running would save only Python's start, about a tenth
+of a second, so I left it aside again.
+
 Testing
 -------
 
-The package has 52 ERT tests (`test/py-schematron-tests.el`), run in a
+The package has 54 ERT tests (`test/py-schematron-tests.el`), run in a
 batch Emacs.  Some need no Python: they read the reports of
 py-schematron.py and jing, find the program (also through a link like
 Straight's), choose the jing command (a program, a `jing.jar`, or the one
-in `JING_JAR`), and check the mending of nxml's datatypes in a fresh
+in `JING_JAR`), place problems whose line is missing or past the end,
+and check the mending of nxml's datatypes in a fresh
 Emacs, and that loading the package alone mends nothing.  The others run
 the real programs on documents made for each case.  Through Flymake they
 check the lines and underlines, a misspelt element, unsaved changes, a
-check cancelled by a newer one, a remote schema refreshed from a small
+check cancelled by a newer one, jing started before py-schematron.py
+from the second check on (with the same problems when the guess of the
+schema is wrong), a remote schema refreshed from a small
 web server, a file outside `trusted-content` (its warning, the commands
 that refuse, the note at the end of its report, trusting it on request,
 and that the backend itself refuses it), accented messages, the report
@@ -261,5 +292,5 @@ ones it uploaded.  The package was also installed with
 the Latin edition, about 26,000 lines: Flycheck's check took 2.6
 seconds, nxml had the schema 0.7 seconds later and found no errors, and
 inside an `<rdg>` it offered the 123 elements the schema allows there.
-The package has about 1,530 lines of Emacs Lisp, and its tests about
-1,140.
+The package has about 1,610 lines of Emacs Lisp, and its tests about
+1,180.

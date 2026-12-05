@@ -1,4 +1,4 @@
-# py-schematron.el 1.1.1: descripción
+# py-schematron.el 1.1.2: descripción
 
 ## Análisis
 
@@ -18,7 +18,7 @@ Después de cada revisión, el paquete convierte el esquema RelaxNG a la sintaxi
 
 ## Implementación
 
-Está escrito en Emacs Lisp, en unas 1530 líneas, sin más dependencias que Emacs 31; Flycheck, jing y trang son opcionales.
+Está escrito en Emacs Lisp, en unas 1610 líneas, sin más dependencias que Emacs 31; Flycheck, jing y trang son opcionales.
 
 ### La regla de confianza
 
@@ -36,13 +36,17 @@ Emacs en Windows lee la salida de los procesos con la página de códigos del si
 
 Las dos bibliotecas no pueden viajar con el paquete, porque están compiladas para cada sistema y cada versión de Python, y saxonche sola pesa casi 40 MB. El paquete lleva en cambio una copia de los instaladores de py-schematron, en `installers/`, y `M-x py-schematron-setup` la ejecuta después de preguntar: `install.sh` con `sh`, o `install.ps1` con PowerShell en Windows, siempre desde su propia carpeta, porque la del búfer puede no existir o ser remota. Lo que escribe el instalador aparece en el búfer `*py-schematron install*` a medida que llega. Si falla, el búfer y el área de eco dan sus últimas líneas (por ejemplo, que no encontró Python 3.15) y las causas habituales; si funciona, el paquete vuelve a revisar los búferes abiertos, o avisa de que `py-schematron-python` sigue nombrando otro Python. La copia de py-schematron.py encuentra además las hojas de TEI que descargó el instalador.
 
+### La rapidez de la revisión
+
+Desde la 1.1.2 los problemas se ubican en el búfer en una sola pasada, de arriba abajo; antes, cada uno contaba las líneas del búfer y buscaba la suya desde el principio, y 2600 problemas en un documento de 64 000 líneas congelaban Emacs diez segundos. jing tampoco espera ya a py-schematron.py: arranca a la vez, con el esquema de la revisión anterior, y si el programa nombra otro, vuelve a correr con ese. Una edición de 26 700 líneas se revisa en 0,38 segundos.
+
 ### El programa y los nombres antiguos
 
 Cada versión del paquete lleva su copia de py-schematron.py, que `tools/sync-plugins.py`, en el repositorio del programa, actualiza. Con `py-schematron-python` en nil, el paquete usa el Python del entorno que crea el instalador de py-schematron. Los nombres `py-xmlvalidate-…` funcionaron como alias obsoletos entre la 0.8.0 y la 1.0.0, que los quitó.
 
 ## Validación
 
-El paquete tiene 52 pruebas de ERT (`test/py-schematron-tests.el`), que corren en un Emacs sin pantalla. Unas no necesitan Python: leen los informes de py-schematron.py y de jing, buscan el programa (también mediante un enlace como los de Straight), eligen la orden de jing y comprueban los arreglos de nxml en un Emacs nuevo, y que cargar el paquete no cambie nada. Las demás ejecutan los programas reales sobre documentos hechos para cada caso, mediante Flymake, Flycheck y trang: las líneas y los subrayados, un elemento mal escrito, el texto sin guardar, la revisión cancelada por otra más nueva, un esquema remoto refrescado desde un pequeño servidor web, el archivo fuera de `trusted-content` (su aviso, las órdenes que se niegan y el rechazo del propio backend), los mensajes con tildes, que no quede ningún proceso ni copia temporal, y que nxml reciba el esquema, ofrezca sus elementos y no pierda un esquema elegido a mano.
+El paquete tiene 54 pruebas de ERT (`test/py-schematron-tests.el`), que corren en un Emacs sin pantalla. Unas no necesitan Python: leen los informes de py-schematron.py y de jing, buscan el programa (también mediante un enlace como los de Straight), eligen la orden de jing, ubican problemas sin línea o más allá del final y comprueban los arreglos de nxml en un Emacs nuevo, y que cargar el paquete no cambie nada. Las demás ejecutan los programas reales sobre documentos hechos para cada caso, mediante Flymake, Flycheck y trang: las líneas y los subrayados, un elemento mal escrito, el texto sin guardar, la revisión cancelada por otra más nueva, jing arrancado antes que py-schematron.py desde la segunda revisión (con los mismos problemas si la suposición del esquema falla), un esquema remoto refrescado desde un pequeño servidor web, el archivo fuera de `trusted-content` (su aviso, las órdenes que se niegan y el rechazo del propio backend), los mensajes con tildes, que no quede ningún proceso ni copia temporal, y que nxml reciba el esquema, ofrezca sus elementos y no pierda un esquema elegido a mano.
 
 En GitHub el paquete se compila con las advertencias tratadas como errores, se revisa con package-lint y se prueba en Linux con cada cambio, y en Windows y macOS cuando se lanza a mano; en Windows se usa la compilación oficial de GNU, descargada y verificada con su SHA-256. Esas pruebas encontraron los problemas de codificación y el del archivo no confiable. `tools/release.py` repite las pruebas antes de publicar y comprueba que lo que se descarga de GitHub sea lo que subió.
 
