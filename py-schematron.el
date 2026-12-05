@@ -493,14 +493,34 @@ started), stdout and stderr.  NAME names the process."
       (file-error
        (funcall callback nil "" (error-message-string e)))))))
 
-(defun py-schematron--region (it)
-  "Buffer positions (BEG . END) to mark for the problem IT."
-  (let* ((line (min (max (or (plist-get it :line) 1) 1)
-                    (line-number-at-pos (point-max))))
-         (bounds (save-excursion
-                   (goto-char (point-min))
-                   (forward-line (1- line))
-                   (cons (point) (line-end-position))))
+(defun py-schematron--line-bounds (items)
+  "Where the lines of ITEMS are, as a table from line to (BEG . END).
+A line beyond the buffer's last is that last line, and a missing one
+the first.  The lines are found in one pass down the buffer:
+looking for each problem's line from the top took seconds with a few
+thousand problems in a long document."
+  (let ((last (line-number-at-pos (point-max)))
+        (table (make-hash-table))
+        lines)
+    (dolist (it items)
+      (push (min (max (or (plist-get it :line) 1) 1) last) lines))
+    (save-excursion
+      (goto-char (point-min))
+      ;; de una línea pedida a la siguiente, nunca desde el principio
+      (let ((at 1))
+        (dolist (line (sort (delete-dups lines) #'<))
+          (forward-line (- line at))
+          (setq at line)
+          (puthash line (cons (point) (line-end-position)) table))))
+    ;; The table also keeps the last line, for items beyond it.
+    (puthash :last last table)
+    table))
+
+(defun py-schematron--region (it table)
+  "Buffer positions (BEG . END) to mark for the problem IT.
+TABLE has the bounds of its line (see `py-schematron--line-bounds')."
+  (let* ((line (min (max (or (plist-get it :line) 1) 1) (gethash :last table)))
+         (bounds (gethash line table))
          (cols (py-schematron--underline
                 (buffer-substring-no-properties (car bounds) (cdr bounds))
                 (plist-get it :col)))
@@ -515,13 +535,14 @@ started), stdout and stderr.  NAME names the process."
   "Flymake diagnostics, in the current buffer, for ITEMS."
   (save-restriction
     (widen)
-    (mapcar
-     (lambda (it)
-       (let ((region (py-schematron--region it)))
-         (flymake-make-diagnostic
-          (current-buffer) (car region) (cdr region) (plist-get it :type)
-          (list (plist-get it :origin) (plist-get it :code) (plist-get it :message)))))
-     items)))
+    (let ((table (py-schematron--line-bounds items)))
+      (mapcar
+       (lambda (it)
+         (let ((region (py-schematron--region it table)))
+           (flymake-make-diagnostic
+            (current-buffer) (car region) (cdr region) (plist-get it :type)
+            (list (plist-get it :origin) (plist-get it :code) (plist-get it :message)))))
+       items))))
 
 (defvar-local py-schematron--rules nil
   "The problems of the last check that link to their rules.
@@ -720,15 +741,16 @@ with py-schematron.py and jing.  See `py-schematron-mode'."
   "Flycheck errors of CHECKER, in the current buffer, for ITEMS."
   (save-restriction
     (widen)
-    (mapcar
-     (lambda (it)
-       (let ((region (py-schematron--region it)))
-         (flycheck-error-new-at-pos
-          (car region)
-          (pcase (plist-get it :type) (:warning 'warning) (:note 'info) (_ 'error))
-          (format "%s: %s" (plist-get it :origin) (plist-get it :message))
-          :end-pos (cdr region) :checker checker :id (plist-get it :code))))
-     items)))
+    (let ((table (py-schematron--line-bounds items)))
+      (mapcar
+       (lambda (it)
+         (let ((region (py-schematron--region it table)))
+           (flycheck-error-new-at-pos
+            (car region)
+            (pcase (plist-get it :type) (:warning 'warning) (:note 'info) (_ 'error))
+            (format "%s: %s" (plist-get it :origin) (plist-get it :message))
+            :end-pos (cdr region) :checker checker :id (plist-get it :code))))
+       items))))
 
 
 ;;;; The schema for nxml

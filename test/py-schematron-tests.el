@@ -102,6 +102,18 @@
   ;; a column with no "<" before it
   (should (equal (py-schematron--underline "abc def" 2) '(2 . 7))))
 
+(ert-deftest pysch-regions ()
+  "Each problem is marked on its line, in any order, and a line that
+is missing, 0 or past the end goes to the first or the last line."
+  (with-temp-buffer
+    (insert "<a>\n  <b/>\n\n<c x='1'/>")
+    (let* ((items (list (list :line 4 :col 9) (list :line 2) (list :line nil)
+                        (list :line 0) (list :line 99) (list :line 3)))
+           (table (py-schematron--line-bounds items)))
+      ;; una sola tabla para todos, en el orden en que llegan
+      (should (equal (mapcar (lambda (it) (py-schematron--region it table)) items)
+                     '((13 . 22) (7 . 11) (1 . 4) (1 . 4) (13 . 23) (12 . 13)))))))
+
 (ert-deftest pysch-explain-failure ()
   (should (string-match-p "does not have the 'saxonche' library"
                           (py-schematron--explain-failure
