@@ -548,18 +548,37 @@ TABLE has the bounds of its line (see `py-schematron--line-bounds')."
   "The problems of the last check that link to their rules.
 For `py-schematron-goto-rule'.")
 
+(defvar-local py-schematron--last-schema nil
+  "The schema of the buffer's last check, as (PATH . TYPE), or nil.
+The next check starts jing with it at once, beside py-schematron.py,
+instead of waiting for py-schematron.py to say which schema it is.")
+
+(defun py-schematron--jing-guess (jing refresh)
+  "The RelaxNG schema to start JING with before py-schematron.py ends.
+That of the last check, if it was a RelaxNG one and is still there;
+nil when JING cannot run, or REFRESH is about to download the schema
+again."
+  (and jing (not refresh)
+       (equal (cdr py-schematron--last-schema) "rng")
+       (file-readable-p (car py-schematron--last-schema))
+       (car py-schematron--last-schema)))
+
 (defun py-schematron--check (done)
   "Check the buffer, then call DONE in it with the problems found.
 DONE gets the list of problems (see `py-schematron--item') and the
 schema the check used, as (PATH . TYPE), or nil when there was none.
-A check still under way in the buffer is cancelled first."
+A check still under way in the buffer is cancelled first.
+jing runs at the same time as py-schematron.py when the schema is the
+same as in the last check (see `py-schematron--last-schema'); otherwise
+it starts once py-schematron.py has named the schema."
   (py-schematron--kill)
   (let* ((source (current-buffer))
          (done (lambda (items used)
                  (when (buffer-live-p source)
                    (with-current-buffer source
                      (setq py-schematron--rules
-                           (seq-filter (lambda (i) (plist-get i :rules)) items))))
+                           (seq-filter (lambda (i) (plist-get i :rules)) items)
+                           py-schematron--last-schema used)))
                  (funcall done items used)))
          (file buffer-file-name)
          (tmpdir (make-temp-file "py-schematron-" t))
@@ -569,7 +588,20 @@ A check still under way in the buffer is cancelled first."
          (schema (and py-schematron-schema
                       (expand-file-name py-schematron-schema)))
          (python (py-schematron--python))
-         (run (list :tmpdir tmpdir :procs nil :buffers nil)))
+         (run (list :tmpdir tmpdir :procs nil :buffers nil))
+         (jing (and py-schematron-relaxng (py-schematron--jing-command)))
+         (guess (py-schematron--jing-guess jing refresh))
+         ;; jing's result, as (SCHEMA CODE STDOUT STDERR), once it ends
+         jing-out
+         ;; what takes that result, once py-schematron.py has ended
+         jing-wait
+         (start-jing
+          (lambda (rng)
+            (py-schematron--start
+             run "py-schematron-jing" (car jing) (append (cdr jing) (list rng input))
+             (lambda (jcode jout jerr)
+               (setq jing-out (list rng jcode jout jerr))
+               (when jing-wait (funcall jing-wait jing-out)))))))
     (setq py-schematron--refresh nil
           py-schematron--run run)
     ;; The buffer's text, saved or not, goes to a private copy;
@@ -591,6 +623,11 @@ A check still under way in the buffer is cancelled first."
                                 nil (format "The check was abandoned after %d s (py-schematron-timeout)."
                                             py-schematron-timeout)
                                 :error "py-schematron")))))))))
+    ;; Con el esquema de la última revisión, jing empieza ya.  Antes que
+    ;; py-schematron.py: si este no arranca, la revisión acaba en el acto
+    ;; y su limpieza detiene también a jing.
+    (when guess
+      (funcall start-jing guess))
     (py-schematron--start
      run "py-schematron" (py-schematron--program python)
      (append (list (py-schematron--script) "--json")
@@ -625,23 +662,31 @@ A check still under way in the buffer is cancelled first."
                   (used (and source (cons (gethash "path" source) (gethash "type" source))))
                   (malformed (seq-some (lambda (d) (gethash "error" d))
                                        (gethash "documents" json))))
-             (if-let* ((jing (and py-schematron-relaxng used
-                                  (equal (cdr used) "rng")
-                                  (py-schematron--jing-command))))
-                 (py-schematron--start
-                  run "py-schematron-jing" (car jing)
-                  (append (cdr jing) (list (car used) input))
-                  (lambda (jcode jout jerr)
-                    (py-schematron--finish
-                     run done
-                     (append items
-                             (if (memq jcode '(0 1))
-                                 (py-schematron--jing-items jout input malformed)
-                               (list (py-schematron--item
-                                      nil (format "jing failed: %s"
-                                                  (car (last (split-string (string-trim (concat jerr jout)) "\n"))))
-                                      :warning "RelaxNG"))))
-                     used)))
+             (if-let* ((rng (and jing used (equal (cdr used) "rng") (car used))))
+                 (let ((take
+                        (lambda (out)
+                          ;; solo el resultado de jing con este esquema; el
+                          ;; de una suposición equivocada se descarta
+                          (when (equal (car out) rng)
+                            (pcase-let ((`(,_ ,jcode ,jout ,jerr) out))
+                              (py-schematron--finish
+                               run done
+                               (append items
+                                       (if (memq jcode '(0 1))
+                                           (py-schematron--jing-items jout input malformed)
+                                         (list (py-schematron--item
+                                                nil (format "jing failed: %s"
+                                                            (car (last (split-string (string-trim (concat jerr jout)) "\n"))))
+                                                :warning "RelaxNG"))))
+                               used))))))
+                   (setq jing-wait take)
+                   (cond
+                    ;; jing already ended, with the right schema
+                    ((equal (car jing-out) rng) (funcall take jing-out))
+                    ;; still running with it: jing-wait takes its result
+                    ((equal guess rng))
+                    ;; sin suposición, o con otro esquema: jing empieza ahora
+                    (t (funcall start-jing rng))))
                (py-schematron--finish run done items used)))))))))
 
 (defun py-schematron--finish (run done items &optional used)

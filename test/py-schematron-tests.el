@@ -314,6 +314,47 @@ returns one (called only on time-out)."
                                 (process-list)))
         (should-not (directory-files temporary-file-directory nil "^py-schematron-"))))))
 
+(ert-deftest pysch-real-jing-alongside ()
+  "From the second check on, jing starts with the last check's schema,
+before py-schematron.py; with a wrong guess, it runs again with the
+right schema, and the result is the same."
+  (pysch-test--with-env
+    (unless (getenv "JING") (ert-skip "JING is not set"))
+    (pysch-test--write "invalid.xml" (concat pysch-test--pi "\n<TEI xmlns=\"http://www.tei-c.org/ns/1.0\">\n<p>a</p>\n<p>b</p>\n<p>c<bogus/></p>\n</TEI>\n"))
+    ;; otro esquema, que no permite p: la suposición equivocada
+    (let ((other (pysch-test--write "other.rng" "<grammar xmlns=\"http://relaxng.org/ns/structure/1.0\" ns=\"http://www.tei-c.org/ns/1.0\"><start><element name=\"TEI\"><empty/></element></start></grammar>\n"))
+          started)
+      (with-current-buffer (pysch-test--open "invalid.xml")
+        (cl-letf* ((start (symbol-function 'py-schematron--start))
+                   ((symbol-function 'py-schematron--start)
+                    (lambda (run name program args callback)
+                      (push (cons name (car (last args 2))) started)
+                      (funcall start run name program args callback))))
+          (let* ((describe (lambda (ds) (mapcar (lambda (d) (list (line-number-at-pos (flymake-diagnostic-beg d))
+                                                                  (flymake-diagnostic-origin d)
+                                                                  (flymake-diagnostic-text d)))
+                                                ds)))
+                 (first (funcall describe (pysch-test--check))))
+            (message "%S" first)
+            (should (equal (pysch-test--lines (pysch-test--check) "RelaxNG") '(5)))
+            ;; 1: py-schematron.py first, then jing; 2: jing first
+            (should (equal (mapcar #'car (reverse started))
+                           '("py-schematron" "py-schematron-jing" "py-schematron-jing" "py-schematron")))
+            (should (string-suffix-p "schema.rng" (cdr (nth 1 started))))
+            ;; a wrong guess: jing runs again, with schema.rng, and its
+            ;; result alone counts
+            (setq started nil
+                  py-schematron--last-schema (cons other "rng"))
+            (let ((third (funcall describe (pysch-test--check))))
+              (should (equal (mapcar #'car (reverse started))
+                             '("py-schematron-jing" "py-schematron" "py-schematron-jing")))
+              (should (equal (cdr (car started)) (car py-schematron--last-schema)))
+              (should (string-suffix-p "schema.rng" (cdr (car started))))
+              (should (equal third first)))
+            ;; nothing left behind
+            (should-not (seq-filter (lambda (p) (string-prefix-p "py-schematron" (process-name p)))
+                                    (process-list)))))))))
+
 (ert-deftest pysch-real-typo ()
   "A typo: the error points at the unclosed tag as well."
   (pysch-test--with-env
