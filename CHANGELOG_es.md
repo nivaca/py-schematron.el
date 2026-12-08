@@ -7,6 +7,13 @@ archivos zip, están en
 [py-schematron](https://github.com/nivaca/py-schematron/releases), como
 `emacs-vVERSION`.
 
+## Sin publicar
+
+- El guion de publicación (`tools/release.py`) pone la etiqueta con
+  nicolasvaughan@proton.me, la dirección de la clave de firma, como la de
+  quien etiqueta, para que GitHub la muestre como verificada; los commits
+  conservan la suya.
+
 ## 1.1.2 — 2026-12-05 (py-schematron.py 2.9)
 
 - Muchos problemas en un documento largo ya no congelan Emacs después de

@@ -7,6 +7,13 @@ zip files, are on
 [py-schematron](https://github.com/nivaca/py-schematron/releases), as
 `emacs-vVERSION`.
 
+## Unreleased
+
+- The release script (`tools/release.py`) makes the tag with
+  nicolasvaughan@proton.me, the address of the signing key, as the
+  tagger's, so that GitHub shows the tag as verified; the commits keep
+  their own address.
+
 ## 1.1.2 — 2026-12-05 (py-schematron.py 2.9)
 
 - Many problems in a long document no longer freeze Emacs after a check:
