@@ -115,6 +115,11 @@ DIST = ROOT / "dist"
 DIST_SUFFIXES = (".zip", ".vsix", ".tar.gz")
 
 
+#  Quien firma la etiqueta lleva el correo de la clave, para que
+#  GitHub la muestre como verificada (no cambia el de los commits)
+TAGGER = ("-c", "user.email=nicolasvaughan@proton.me")
+
+
 def keep_in_dist(files: list[Path], dist: Path = DIST) -> list[Path]:
     """Copy FILES (the zip, the .vsix, the source archive) to DIST, deleting their older versions there: the
     files of DIST named as each one but with another version.  A file not of DIST_SUFFIXES (a signature,
@@ -655,7 +660,7 @@ def main(argv=None):
         else:
             # Una etiqueta sin firma en este mismo commit (de antes de que se
             # firmara todo) se reemplaza por una firmada.
-            git("tag", "--force", "--sign", "--local-user", key, "--message", tag, tag)
+            git(*TAGGER, "tag", "--force", "--sign", "--local-user", key, "--message", tag, tag)
             say(f"  tagged {tag}, signed" + (" (it was not)" if tagged else ""))
         if not tag_verifies(tag, public):
             raise Failure(f"git tag --verify {tag} fails with only {public.name}")
