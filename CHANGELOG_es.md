@@ -9,6 +9,8 @@ archivos zip, están en
 
 ## Sin publicar
 
+## 1.2.0 — 2026-12-15 (py-schematron.py 2.9)
+
 - `M-x py-schematron-reload-schema` hace que Emacs tome un esquema que
   cambió: rehace el RelaxNG desde su ODD si el ODD es más reciente (con
   odd2rng.py, `py-schematron-odd2rng`), vuelve a descargar un esquema
@@ -20,9 +22,9 @@ archivos zip, están en
 - La ayuda de `py-schematron-refresh-schema` decía que un esquema
   descargado se guarda un día; se guarda hasta que se descarga de nuevo.
 - El guion de publicación (`tools/release.py`) pone la etiqueta con
-  nicolasvaughan@proton.me, la dirección de la clave de firma, como la de
-  quien etiqueta, para que GitHub la muestre como verificada; los commits
-  conservan la suya.
+  nivaca@fastmail.com, la dirección principal de la clave de firma, como
+  la de quien etiqueta, para que GitHub la muestre como verificada; los
+  commits conservan la suya.
 
 ## 1.1.2 — 2026-12-05 (py-schematron.py 2.9)
 
