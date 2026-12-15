@@ -12,7 +12,7 @@ editions of the SMTrad project, after the extension for Visual Studio
 Code had shown what such a tool should do in an editor.  It was called
 py-xmlvalidate until version 0.7.0, and lived in the `emacs/` folder of
 the program's repository until 0.2.0.  Here I explain how it was made, in
-ten stages.
+eleven stages.
 
 py-schematron.el is free software, under the GNU General Public License,
 version 3 or later, like Emacs itself and Flycheck, which it uses when it
@@ -253,10 +253,39 @@ instead of 0.55, from the second one on.  A server that keeps
 py-schematron.py running would save only Python's start, about a tenth
 of a second, so I left it aside again.
 
+11. Taking up a changed schema
+-----------------------------
+
+I changed the ODD of an edition, and Emacs went on with the old schema.
+Nothing was broken, but nothing told me why.  Emacs and the programs
+read the RelaxNG file, never the ODD, and I had not made the RelaxNG file
+again; and even a new RelaxNG file is seen only at the next check, which
+comes after an edit.  Most documents of that edition, besides, point to
+the schema on GitHub, and py-schematron.py keeps a download until it is
+asked to fetch it again.  So each copy of the schema had its own way of
+being renewed, and a command for each.
+
+`M-x py-schematron-reload-schema`, in 1.2.0, renews them all.  When the
+RelaxNG file was made from an ODD next to it (`out/NAME.rng` from
+`NAME.xml`, as odd2rng.py and oXygen leave it) and the ODD is newer, it
+makes the RelaxNG file again with odd2rng.py, my converter of ODDs; then
+it downloads a remote schema again, converts nxml's copy, and checks the
+buffer.  When that check ends, every other open buffer whose last check
+used the same schema is checked again, so that a change in the schema
+shows at once in all the documents of the edition.  For this the check
+got a list of functions to call when it ends, taken once.  A file named
+like the schema is taken for its ODD only if it has a `schemaSpec`.  If
+the conversion fails, the schema is not reloaded, and the message gives
+the converter's last line.
+
+`M-x py-schematron-make-rng` does only the first step: it makes the
+RelaxNG file from the ODD being edited, or from the ODD of the document's
+schema, and the documents that use it take it up.
+
 Testing
 -------
 
-The package has 54 ERT tests (`test/py-schematron-tests.el`), run in a
+The package has 58 ERT tests (`test/py-schematron-tests.el`), run in a
 batch Emacs.  Some need no Python: they read the reports of
 py-schematron.py and jing, find the program (also through a link like
 Straight's), choose the jing command (a program, a `jing.jar`, or the one
@@ -267,7 +296,10 @@ the real programs on documents made for each case.  Through Flymake they
 check the lines and underlines, a misspelt element, unsaved changes, a
 check cancelled by a newer one, jing started before py-schematron.py
 from the second check on (with the same problems when the guess of the
-schema is wrong), a remote schema refreshed from a small
+schema is wrong), the ODD of a RelaxNG file found or rejected, a schema
+made again from its newer ODD by a fake converter and taken up by two
+buffers (and not made again when the ODD is older, nor reloaded when the
+converter fails), a remote schema refreshed from a small
 web server, a file outside `trusted-content` (its warning, the commands
 that refuse, the note at the end of its report, trusting it on request,
 and that the backend itself refuses it), accented messages, the report
@@ -292,5 +324,5 @@ ones it uploaded.  The package was also installed with
 the Latin edition, about 26,000 lines: Flycheck's check took 2.6
 seconds, nxml had the schema 0.7 seconds later and found no errors, and
 inside an `<rdg>` it offered the 123 elements the schema allows there.
-The package has about 1,610 lines of Emacs Lisp, and its tests about
-1,180.
+The package has about 1,960 lines of Emacs Lisp, and its tests about
+1,410.
