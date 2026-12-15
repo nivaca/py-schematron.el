@@ -290,6 +290,18 @@ document's schema again, with a new check, and reloads it in every buffer
 that uses it. Use it if the cached copy seems wrong, or after changing
 `py-schematron-trang`.
 
+A schema changed on disk is otherwise noticed only at the next check,
+which comes after an edit. `M-x py-schematron-reload-schema` does it all
+at once. If the RelaxNG file was made from an ODD (`out/NAME.rng` from
+`NAME.xml` or `NAME.odd` in the folder above) and the ODD is newer, it
+first makes the RelaxNG file again with
+[odd2rng.py](https://github.com/nivaca/odd2rng) (`py-schematron-odd2rng`).
+Then it downloads a remote schema again, converts nxml's copy, and checks
+the buffer and every other open buffer checked against the same schema.
+`M-x py-schematron-make-rng` only makes the RelaxNG file from the ODD:
+run it in the ODD's buffer, or in a document whose schema has its ODD
+next to it.
+
 The package also mends three bugs in nxml's XSD datatypes, which make
 nxml reject values that the schema allows and jing accepts:
 
@@ -343,6 +355,8 @@ feature off.
 | `py-schematron-mode` | Turns the checking on or off in the buffer |
 | `py-schematron-check` | Checks the buffer now |
 | `py-schematron-refresh-schema` | Downloads the document's remote schema again (after it changed upstream), then checks |
+| `py-schematron-reload-schema` | Takes up the document's schema again after it changed: makes the RelaxNG file again from its ODD when the ODD is newer, downloads a remote schema again, converts and reloads nxml's copy, and checks the buffer and every other buffer that uses the same schema |
+| `py-schematron-make-rng` | Makes the RelaxNG schema from an ODD (with its Schematron rules) with `odd2rng.py`: the visited ODD, or the ODD of the document's schema; open documents checked against it take it up |
 | `py-schematron-recreate-nxml-schema` | Converts the document's schema for nxml again (with trang) and reloads it in every buffer that uses it |
 | `py-schematron-report` | Full report of the saved file, in a buffer with links to the lines |
 | `py-schematron-trust-file` | Trusts the file, or its folder, after asking; starts checking it |
@@ -373,6 +387,7 @@ The settings:
 | `py-schematron-nxml-schema` | `t` | Give nxml-mode the document's RelaxNG schema, for completion |
 | `py-schematron-fix-nxml` | `t` | Mend nxml's XSD datatypes where the running Emacs needs it (see above) |
 | `py-schematron-trang` | `"trang"` | The trang converter: a program, or a command line as a list |
+| `py-schematron-odd2rng` | `"odd2rng.py"` | The ODD converter, for `py-schematron-make-rng` and `py-schematron-reload-schema`: a program, a command line as a list, or `nil` |
 
 `py-schematron-schema` and `py-schematron-schema-type` are safe as
 file-local or directory-local variables, for documents without an

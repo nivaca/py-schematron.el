@@ -9,6 +9,16 @@ archivos zip, están en
 
 ## Sin publicar
 
+- `M-x py-schematron-reload-schema` hace que Emacs tome un esquema que
+  cambió: rehace el RelaxNG desde su ODD si el ODD es más reciente (con
+  odd2rng.py, `py-schematron-odd2rng`), vuelve a descargar un esquema
+  remoto, convierte y recarga la copia de nxml, y revisa el buffer y los
+  demás buffers abiertos que usan ese esquema.
+- `M-x py-schematron-make-rng` hace el RelaxNG de un ODD (con sus reglas
+  Schematron): el ODD visitado, o el del esquema del documento, en
+  `out/NOMBRE.rng`; los documentos abiertos que se revisan con él lo toman.
+- La ayuda de `py-schematron-refresh-schema` decía que un esquema
+  descargado se guarda un día; se guarda hasta que se descarga de nuevo.
 - El guion de publicación (`tools/release.py`) pone la etiqueta con
   nicolasvaughan@proton.me, la dirección de la clave de firma, como la de
   quien etiqueta, para que GitHub la muestre como verificada; los commits

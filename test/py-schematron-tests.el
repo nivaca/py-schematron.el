@@ -1139,6 +1139,131 @@ open buffer reloads it, although the compact file keeps its name."
           (should (equal rng-current-schema-file-name rnc))
           (should-not (member "note" (pysch-test--offered "<p>"))))))))
 
+(ert-deftest pysch-odd-source ()
+  "The ODD of a RelaxNG file is found above out/ or beside it, and only an ODD."
+  (let ((dir (make-temp-file "pysch-odd-" t)))
+    (unwind-protect
+        (let ((rng (expand-file-name "out/s.rng" dir))
+              (odd (expand-file-name "s.xml" dir)))
+          (make-directory (expand-file-name "out" dir))
+          (with-temp-file rng (insert "<grammar/>"))
+          (should-not (py-schematron--odd-source rng))
+          ;; a document of the same name is not an ODD
+          (with-temp-file odd (insert "<TEI><text/></TEI>"))
+          (should-not (py-schematron--odd-source rng))
+          (with-temp-file odd (insert "<TEI xmlns=\"http://www.tei-c.org/ns/1.0\"><text><body>\n<schemaSpec ident=\"s\"/></body></text></TEI>"))
+          (should (equal (py-schematron--odd-source rng) odd))
+          ;; con prefijo, y un .odd junto al RelaxNG
+          (let ((rng2 (expand-file-name "t.rng" dir))
+                (odd2 (expand-file-name "t.odd" dir)))
+            (with-temp-file rng2 (insert "<grammar/>"))
+            (with-temp-file odd2 (insert "<tei:TEI><tei:schemaSpec ident=\"t\"></tei:schemaSpec></tei:TEI>"))
+            (should (equal (py-schematron--odd-source rng2) odd2))))
+      (delete-directory dir t))))
+
+(ert-deftest pysch-real-reload-schema ()
+  "The command remakes the RelaxNG file from its newer ODD, checks the
+buffer, and checks again the other buffer that uses the same schema."
+  (pysch-test--with-env
+    (let* ((doc (concat "<?xml-model href=\"sch/out/s.rng\" type=\"application/xml\" schematypens=\"http://relaxng.org/ns/structure/1.0\"?>"
+                        "\n<TEI xmlns=\"http://www.tei-c.org/ns/1.0\">\n<p>a</p>\n<p>b</p>\n</TEI>\n"))
+           (calls (expand-file-name "calls.txt" pysch-test--dir))
+           ;; a stand-in for odd2rng.py: it notes its arguments and
+           ;; writes the next schema, which allows a single p
+           (fake (pysch-test--write
+                  "fake-odd2rng.py"
+                  (format "import shutil, sys\nopen(%S, 'a').write(' '.join(sys.argv[1:]) + '\\n')\nshutil.copy(%S, sys.argv[3])\n"
+                          calls (expand-file-name "next.rng" pysch-test--dir))))
+           (py-schematron-odd2rng (list py-schematron-python fake))
+           odd rng a b)
+      (make-directory (expand-file-name "sch/out" pysch-test--dir) t)
+      (setq rng (pysch-test--write "sch/out/s.rng" (pysch-test--rng 2))
+            odd (pysch-test--write "sch/s.xml" "<TEI xmlns=\"http://www.tei-c.org/ns/1.0\"><schemaSpec ident=\"s\"/></TEI>\n"))
+      (pysch-test--write "next.rng" (pysch-test--rng 1))
+      (pysch-test--write "a.xml" doc)
+      (pysch-test--write "b.xml" doc)
+      (setq a (pysch-test--open "a.xml"))
+      (with-current-buffer a (should-not (pysch-test--check)))
+      (setq b (pysch-test--open "b.xml"))
+      (with-current-buffer b (should-not (pysch-test--check)))
+      ;; the ODD changes, and the command is run in a
+      (set-file-times odd (time-add nil 10))
+      (with-current-buffer a (py-schematron-reload-schema))
+      (dolist (buf (list a b))
+        (with-current-buffer buf
+          (pysch-test--wait
+           (lambda () (seq-some (lambda (d) (string-match-p "at most 1 p, found 2" (flymake-diagnostic-text d)))
+                                (flymake-diagnostics)))
+           (format "the new schema in %s" (buffer-name)) 60)))
+      (should (equal (with-temp-buffer (insert-file-contents calls) (buffer-string))
+                     (format "%s -o %s\n" odd rng)))
+      (pysch-test--wait (lambda () (string-match-p "s.rng reloaded; 1 other buffer checked again"
+                                                   (with-current-buffer "*Messages*" (buffer-string))))
+                        "the closing message" 10)
+      ;; now the RelaxNG file is newer: it is not made again
+      (set-file-times odd (time-add nil -100))
+      (with-current-buffer a
+        (py-schematron-reload-schema)
+        (pysch-test--wait (lambda () (null py-schematron--run)) "the check")
+        (should (equal py-schematron--after-check nil)))
+      (should (= 1 (length (split-string (with-temp-buffer (insert-file-contents calls) (buffer-string))
+                                         "\n" t)))))))
+
+(ert-deftest pysch-real-reload-schema-failure ()
+  "When the ODD cannot be converted, the schema is not reloaded and the
+reason is told."
+  (pysch-test--with-env
+    (let* ((fake (pysch-test--write "fail.py" "import sys\nsys.exit('the ODD is broken')\n"))
+           (py-schematron-odd2rng (list py-schematron-python fake))
+           (odd (pysch-test--write "schema.xml" "<schemaSpec ident=\"schema\"/>")))
+      (pysch-test--write "a.xml" pysch-test--valid)
+      (with-current-buffer (pysch-test--open "a.xml")
+        (pysch-test--check)
+        (set-file-times odd (time-add nil 10))
+        (py-schematron-reload-schema)
+        (pysch-test--wait (lambda () (string-match-p "schema.rng could not be made from schema.xml: the ODD is broken"
+                                                     (with-current-buffer "*Messages*" (buffer-string))))
+                          "the failure" 30)
+        (should-not py-schematron--refresh)
+        (should-not py-schematron--after-check)))))
+
+(ert-deftest pysch-real-make-rng ()
+  "From the ODD's own buffer, the command makes out/NAME.rng, and the
+document checked against it takes it up; with no such document, it
+only says so."
+  (pysch-test--with-env
+    (let* ((calls (expand-file-name "calls.txt" pysch-test--dir))
+           (fake (pysch-test--write
+                  "fake-odd2rng.py"
+                  (format "import shutil, sys\nopen(%S, 'a').write(' '.join(sys.argv[1:]) + '\\n')\nshutil.copy(%S, sys.argv[3])\n"
+                          calls (expand-file-name "next.rng" pysch-test--dir))))
+           (py-schematron-odd2rng (list py-schematron-python fake))
+           odd rng a)
+      (make-directory (expand-file-name "sch/out" pysch-test--dir) t)
+      (setq rng (pysch-test--write "sch/out/s.rng" (pysch-test--rng 2))
+            odd (pysch-test--write "sch/s.xml" "<TEI xmlns=\"http://www.tei-c.org/ns/1.0\"><schemaSpec ident=\"s\"/></TEI>\n"))
+      (pysch-test--write "next.rng" (pysch-test--rng 1))
+      (pysch-test--write "a.xml" (concat "<?xml-model href=\"sch/out/s.rng\" type=\"application/xml\" schematypens=\"http://relaxng.org/ns/structure/1.0\"?>"
+                                         "\n<TEI xmlns=\"http://www.tei-c.org/ns/1.0\">\n<p>a</p>\n<p>b</p>\n</TEI>\n"))
+      (setq a (pysch-test--open "a.xml"))
+      (with-current-buffer a (should-not (pysch-test--check)))
+      (with-current-buffer (find-file-noselect odd)
+        (call-interactively #'py-schematron-make-rng))
+      (with-current-buffer a
+        (pysch-test--wait
+         (lambda () (seq-some (lambda (d) (string-match-p "at most 1 p, found 2" (flymake-diagnostic-text d)))
+                              (flymake-diagnostics)))
+         "the new schema" 60))
+      (should (equal (with-temp-buffer (insert-file-contents calls) (buffer-string))
+                     (format "%s -o %s\n" odd rng)))
+      ;; a RelaxNG file that no buffer uses
+      (let ((other (expand-file-name "sch/out/other.rng" pysch-test--dir)))
+        (py-schematron-make-rng odd other)
+        (pysch-test--wait (lambda () (file-exists-p other)) "the new file" 30)
+        (pysch-test--wait (lambda () (string-match-p "other.rng made from s.xml"
+                                                     (with-current-buffer "*Messages*" (buffer-string))))
+                          "the message" 10)))))
+
 (ert-deftest pysch-nxml-schema-recreate-refusals ()
   "The command explains why it cannot run."
   (pysch-test--with-env

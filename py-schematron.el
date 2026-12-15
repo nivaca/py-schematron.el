@@ -201,6 +201,16 @@ A program name, or a list: a command and its first arguments, as
 The input and output options and files are added after them."
   :type '(choice string (repeat string)))
 
+(defcustom py-schematron-odd2rng "odd2rng.py"
+  "The ODD converter, for `py-schematron-reload-schema'.
+When the document's RelaxNG file was made from an ODD next to it
+\(out/NAME.rng from NAME.xml or NAME.odd) and the ODD is newer, that
+command makes the RelaxNG file again first, with
+  COMMAND ODD -o RNG
+A program name, or a list: a command and its first arguments.  nil
+leaves the RelaxNG file alone."
+  :type '(choice (const :tag "Never" nil) string (repeat string)))
+
 (defconst py-schematron--log-buffer "*py-schematron log*"
   "Buffer that keeps what py-schematron.py and jing print on stderr.")
 
@@ -209,6 +219,10 @@ The input and output options and files are added after them."
 
 (defvar-local py-schematron--refresh nil
   "Non-nil when the next check should download the schema again.")
+
+(defvar-local py-schematron--after-check nil
+  "Functions to call once the next check of the buffer has ended.
+Each one gets the schema the check used, as (PATH . TYPE), or nil.")
 
 
 ;;;; Reading the programs' output (no side effects)
@@ -574,12 +588,21 @@ it starts once py-schematron.py has named the schema."
   (py-schematron--kill)
   (let* ((source (current-buffer))
          (done (lambda (items used)
-                 (when (buffer-live-p source)
-                   (with-current-buffer source
-                     (setq py-schematron--rules
-                           (seq-filter (lambda (i) (plist-get i :rules)) items)
-                           py-schematron--last-schema used)))
-                 (funcall done items used)))
+                 (let (after)
+                   (when (buffer-live-p source)
+                     (with-current-buffer source
+                       (setq py-schematron--rules
+                             (seq-filter (lambda (i) (plist-get i :rules)) items)
+                             py-schematron--last-schema used
+                             ;; se toman una sola vez: la próxima revisión no las repite
+                             after (reverse py-schematron--after-check)
+                             py-schematron--after-check nil)))
+                   (funcall done items used)
+                   ;; after the report, so that they see this check's result
+                   (when (and after (buffer-live-p source))
+                     (with-current-buffer source
+                       (dolist (f after)
+                         (with-demoted-errors "py-schematron: %S" (funcall f used))))))))
          (file buffer-file-name)
          (tmpdir (make-temp-file "py-schematron-" t))
          (input (expand-file-name (if file (file-name-nondirectory file) "document.xml")
@@ -1040,13 +1063,19 @@ See `py-schematron-jing'."
      ((and (stringp spec) (py-schematron--program spec)) (list (py-schematron--program spec)))
      ((getenv "JING_JAR") (funcall java (getenv "JING_JAR"))))))
 
-(defun py-schematron--trang-command ()
-  "The trang command as a list, or nil if it cannot be run."
-  (let* ((spec (if (stringp py-schematron-trang) (list py-schematron-trang) py-schematron-trang))
+(defun py-schematron--command-of (spec)
+  "SPEC, a program name or a list (a command and its first arguments),
+as a list to run, or nil if its program cannot be run."
+  (let* ((spec (if (stringp spec) (list spec) spec))
          (program (and spec (py-schematron--program (car spec)))))
     (and program
+         ;; "~" en los argumentos también, como en el programa
          (cons program (mapcar (lambda (a) (if (string-prefix-p "~" a) (expand-file-name a) a))
                                (cdr spec))))))
+
+(defun py-schematron--trang-command ()
+  "The trang command as a list, or nil if it cannot be run."
+  (py-schematron--command-of py-schematron-trang))
 
 (defun py-schematron--nxml-eligible-p ()
   "Whether this package may set the buffer's nxml schema."
@@ -1333,7 +1362,8 @@ in the kill ring, to paste into your init file."
 (defun py-schematron-refresh-schema ()
   "Download the document's remote schema again, then check the buffer.
 For when the schema has changed upstream: py-schematron.py keeps
-a downloaded schema in its cache for a day."
+a downloaded schema in its cache until it is asked to download it
+again.  `py-schematron-reload-schema' does this and more."
   (interactive)
   (py-schematron--ensure-mode)
   (py-schematron--require-trust)
@@ -1363,6 +1393,186 @@ copy is suspect, or after changing `py-schematron-trang'."
   (setq py-schematron--rnc-force t)
   (message "py-schematron: recreating nxml's schema...")
   (py-schematron--start-check))
+
+;;;###autoload
+(defun py-schematron-reload-schema ()
+  "Take up the document's schema again, after it changed.
+Every copy of the schema that is kept is renewed, in this order:
+- when the RelaxNG file was made from an ODD next to it (out/NAME.rng
+  from NAME.xml or NAME.odd) and the ODD is newer, it is made again
+  with `py-schematron-odd2rng';
+- a remote schema is downloaded again (as `py-schematron-refresh-schema');
+- nxml's compact copy is converted again and reloaded in every buffer
+  that uses it (as `py-schematron-recreate-nxml-schema');
+- the buffer is checked, and then every other buffer whose last check
+  used the same schema."
+  (interactive)
+  (py-schematron--ensure-mode)
+  (py-schematron--require-trust)
+  (let* ((used py-schematron--last-schema)
+         ;; solo un RelaxNG local puede tener su ODD al lado
+         (rng (and used (equal (cdr used) "rng") (car used)
+                   (file-readable-p (car used)) (car used)))
+         (odd (and rng py-schematron-odd2rng (py-schematron--odd-source rng))))
+    (if (and odd (file-newer-than-file-p odd rng))
+        (py-schematron--remake-rng odd rng (current-buffer))
+      (py-schematron--reload-check))))
+
+(defun py-schematron--odd-source (rng)
+  "The ODD that the RelaxNG file RNG was made from, or nil.
+It is looked for as odd2rng.py and oXygen leave it: NAME.xml or
+NAME.odd in the folder above out/NAME.rng, or beside RNG.  The file
+must have a schemaSpec."
+  (let* ((name (file-name-base rng))
+         (dir (file-name-directory rng))
+         (up (file-name-directory (directory-file-name dir))))
+    (seq-some (lambda (f) (and (file-readable-p f) (py-schematron--odd-p f) f))
+              (mapcan (lambda (d)
+                        (list (expand-file-name (concat name ".xml") d)
+                              (expand-file-name (concat name ".odd") d)))
+                      (if (equal (file-name-nondirectory (directory-file-name dir)) "out")
+                          (list up dir)
+                        (list dir))))))
+
+(defun py-schematron--odd-p (file)
+  "Whether FILE looks like an ODD: it has a schemaSpec element."
+  (with-temp-buffer
+    (insert-file-contents file)
+    (re-search-forward "<\\([[:alnum:]_.-]+:\\)?schemaSpec[[:space:]>/]" nil t)))
+
+(defun py-schematron--odd2rng (odd rng then)
+  "Make the RelaxNG file RNG from ODD with `py-schematron-odd2rng'.
+THEN is called with no arguments once RNG is made.  Return nil, and
+say why, if the converter cannot be run; when the conversion fails,
+THEN is not called and the log tells why."
+  (let ((command (py-schematron--command-of py-schematron-odd2rng)))
+    (if (null command)
+        (progn
+          (message "py-schematron: no ODD converter was found (%s); see `py-schematron-odd2rng'"
+                   py-schematron-odd2rng)
+          nil)
+      (message "py-schematron: making %s from %s..."
+               (file-name-nondirectory rng) (file-name-nondirectory odd))
+      (make-directory (file-name-directory rng) t)
+      (let ((log (generate-new-buffer " *py-schematron-odd2rng*"))
+            ;; las rutas relativas de la configuración, desde el ODD
+            (default-directory (file-name-directory odd)))
+        (condition-case e
+            (make-process
+             :name "py-schematron-odd2rng" :buffer log :noquery t :connection-type 'pipe
+             :command (append command (list odd "-o" rng))
+             :sentinel
+             (lambda (p _event)
+               (when (memq (process-status p) '(exit signal))
+                 (let ((ok (and (eq (process-status p) 'exit) (eq (process-exit-status p) 0)))
+                       (out (string-trim (with-current-buffer log (buffer-string)))))
+                   (kill-buffer log)
+                   (py-schematron--log (format "%s -> %s:\n%s" odd rng out))
+                   (if ok
+                       (funcall then)
+                     (message "py-schematron: %s could not be made from %s: %s (see %s)"
+                              (file-name-nondirectory rng) (file-name-nondirectory odd)
+                              (car (last (split-string out "\n"))) py-schematron--log-buffer))))))
+          (file-error
+           (kill-buffer log)
+           (message "py-schematron: %s could not be run: %s"
+                    (car command) (error-message-string e))
+           nil))))))
+
+(defun py-schematron--remake-rng (odd rng buffer)
+  "Make RNG again from ODD, then reload the schema in BUFFER.
+If the converter cannot be run, the schema is reloaded as it is; if
+the conversion fails, it is not."
+  (let ((reload (lambda ()
+                  (when (buffer-live-p buffer)
+                    (with-current-buffer buffer (py-schematron--reload-check))))))
+    (unless (py-schematron--odd2rng odd rng reload)
+      (sit-for 1)
+      (funcall reload))))
+
+;;;###autoload
+(defun py-schematron-make-rng (odd rng)
+  "Make the RelaxNG schema RNG from the ODD file ODD (ODD + Schematron).
+It runs `py-schematron-odd2rng' (odd2rng.py), which writes the
+Schematron rules of the ODD into the RelaxNG file too.  Interactively,
+the ODD is the visited file when it is one, else the ODD of the
+document's schema, else one asked for; RNG is out/NAME.rng beside it,
+or the document's schema.  Then every open buffer checked against RNG
+takes it up, as with `py-schematron-reload-schema'."
+  (interactive (py-schematron--make-rng-args))
+  (let ((odd (expand-file-name odd))
+        (rng (expand-file-name rng)))
+    (unless (file-readable-p odd)
+      (user-error "Cannot read %s" odd))
+    (py-schematron--odd2rng
+     odd rng
+     (lambda ()
+       (let ((user (seq-find
+                    (lambda (b)
+                      (with-current-buffer b
+                        (and (bound-and-true-p py-schematron-mode)
+                             (car py-schematron--last-schema)
+                             (file-equal-p (car py-schematron--last-schema) rng))))
+                    (buffer-list))))
+         (if user
+             ;; uno basta: los demás se revisan tras él
+             (with-current-buffer user (py-schematron--reload-check))
+           (message "py-schematron: %s made from %s"
+                    (abbreviate-file-name rng) (file-name-nondirectory odd))))))))
+
+(defun py-schematron--make-rng-args ()
+  "Ask for the arguments of `py-schematron-make-rng', as (ODD RNG)."
+  (let* ((file buffer-file-name)
+         (used py-schematron--last-schema)
+         (doc-rng (and used (equal (cdr used) "rng") (car used)))
+         (odd (cond
+               ((and file (save-restriction
+                            (widen)
+                            (save-excursion
+                              (goto-char (point-min))
+                              (re-search-forward "<\\([[:alnum:]_.-]+:\\)?schemaSpec[[:space:]>/]" nil t))))
+                file)
+               ((and doc-rng (py-schematron--odd-source doc-rng)))
+               (t (read-file-name "ODD file: " nil nil t))))
+         (rng (if (and doc-rng (equal (py-schematron--odd-source doc-rng) odd))
+                  doc-rng
+                (expand-file-name (concat "out/" (file-name-base odd) ".rng")
+                                  (file-name-directory odd)))))
+    ;; the ODD being edited is converted as it is saved
+    (when (and (equal odd file) (buffer-modified-p)
+               (y-or-n-p (format "Save %s first? " (buffer-name))))
+      (save-buffer))
+    (list odd rng)))
+
+(defun py-schematron--reload-check ()
+  "Check the buffer with every copy of its schema renewed.
+Then `py-schematron--recheck-others' checks the other buffers that
+use it."
+  (setq py-schematron--refresh t)
+  ;; the compact copy for nxml, only where it is ours to replace
+  (when (and py-schematron-nxml-schema (derived-mode-p 'nxml-mode)
+             (py-schematron--trang-command) (py-schematron--nxml-eligible-p))
+    (setq py-schematron--rnc-force t))
+  (cl-pushnew #'py-schematron--recheck-others py-schematron--after-check)
+  (message "py-schematron: reloading the schema...")
+  (py-schematron--start-check))
+
+(defun py-schematron--recheck-others (used)
+  "Check again every other buffer whose last check used the schema USED."
+  (let ((self (current-buffer)) (n 0))
+    (when used
+      (dolist (b (buffer-list))
+        (unless (eq b self)
+          (with-current-buffer b
+            (when (and (bound-and-true-p py-schematron-mode)
+                       (equal (car py-schematron--last-schema) (car used)))
+              (setq n (1+ n))
+              (py-schematron--start-check))))))
+    (message "py-schematron: %s"
+             (cond ((null used) "the check found no schema to reload")
+                   ((= n 0) (format "%s reloaded" (file-name-nondirectory (car used))))
+                   (t (format "%s reloaded; %d other buffer%s checked again"
+                              (file-name-nondirectory (car used)) n (if (= n 1) "" "s")))))))
 
 ;;;###autoload
 (defun py-schematron-report ()

@@ -9,6 +9,17 @@ zip files, are on
 
 ## Unreleased
 
+- `M-x py-schematron-reload-schema` makes Emacs take up a changed schema:
+  it makes the RelaxNG file again from its ODD when the ODD is newer
+  (with odd2rng.py, `py-schematron-odd2rng`), downloads a remote schema
+  again, converts and reloads nxml's copy, and checks the buffer and every
+  other open buffer that uses the same schema.
+- `M-x py-schematron-make-rng` makes the RelaxNG file from an ODD (with
+  its Schematron rules): the visited ODD, or the ODD of the document's
+  schema, into `out/NAME.rng`; open documents checked against it take it
+  up.
+- The help of `py-schematron-refresh-schema` said that a downloaded
+  schema is kept for a day; it is kept until it is downloaded again.
 - The release script (`tools/release.py`) makes the tag with
   nicolasvaughan@proton.me, the address of the signing key, as the
   tagger's, so that GitHub shows the tag as verified; the commits keep
