@@ -436,7 +436,20 @@ From this repository's top folder:
 ```sh
 PYSCH_PYTHON=~/.venvs/schematron/bin/python JING=jing \
   FLYCHECK_DIR=~/.emacs.d/straight/build/flycheck PYSCH_TRANG=trang \
-  emacs --batch -Q -L . -l test/py-schematron-tests.el \
+  python3 tools/test.py
+```
+
+`tools/test.py` runs each test in an Emacs of its own, as many at once as
+there are processors, the slowest first: the 60 tests take about 4
+seconds, against 17 one after the other. `-j N` sets how many run at
+once, `-v` shows each test as it ends, and names or patterns
+(`'pysch-real-*'`) choose the tests. The Emacs is `--emacs`, `$EMACS`, or
+the first `emacs` on the `PATH` that runs in batch mode (a wrapper that
+calls emacsclient is passed over). The release script runs the tests in
+the same way. One after the other, in a single Emacs:
+
+```sh
+emacs --batch -Q -L . -l test/py-schematron-tests.el \
   -f ert-run-tests-batch-and-exit
 ```
 

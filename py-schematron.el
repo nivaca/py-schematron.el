@@ -360,6 +360,44 @@ py-schematron.py has already reported."
                   items)))))
     (nreverse items)))
 
+(defun py-schematron--jing-result (code output file &optional drop-fatal)
+  "Items from a jing run on FILE that ended with CODE and OUTPUT.
+OUTPUT is what jing printed, stdout and stderr together.  Errors
+about another file mean that the schema itself, or a file it
+includes, is broken: jing then checks nothing, so they are reported
+as one error on the document's first line.  So is a failure that
+names no file.  DROP-FATAL is as in `py-schematron--jing-items'."
+  (let ((target (expand-file-name file))
+        foreign)
+    ;; los errores del esquema (otro archivo que el documento)
+    (dolist (line (split-string output "\r?\n"))
+      (let ((l (string-trim line)))
+        (when (and (string-match py-schematron--jing-re l)
+                   (member (match-string 4 l) '("error" "fatal"))
+                   (not (equal (expand-file-name (match-string 1 l)) target)))
+          (push (format "%s:%s: %s" (file-name-nondirectory (match-string 1 l))
+                        (match-string 2 l) (match-string 5 l))
+                foreign))))
+    (setq foreign (nreverse foreign))
+    (cond
+     (foreign
+      (cons (py-schematron--item
+             nil (format "The RelaxNG schema has errors, so jing could not check the document: %s%s"
+                         (car foreign)
+                         (if (cdr foreign) (format " (and %d more)" (length (cdr foreign))) ""))
+             :error "RelaxNG")
+            (py-schematron--jing-items output file drop-fatal)))
+     ;; exit 1 says the document is invalid; then jing names a line of it
+     ((or (eq code 0)
+          (and (eq code 1) (py-schematron--jing-items output file)))
+      (py-schematron--jing-items output file drop-fatal))
+     (t
+      (list (py-schematron--item
+             nil (format "jing failed: %s"
+                         (or (car (last (split-string (string-trim output) "\n" t)))
+                             (format "exit code %s, with no message" code)))
+             :warning "RelaxNG"))))))
+
 (defun py-schematron--underline (text &optional col)
   "Columns (START . END) to underline on a line whose TEXT is given.
 jing's column points just after the offending start tag, often at
@@ -695,12 +733,8 @@ it starts once py-schematron.py has named the schema."
                               (py-schematron--finish
                                run done
                                (append items
-                                       (if (memq jcode '(0 1))
-                                           (py-schematron--jing-items jout input malformed)
-                                         (list (py-schematron--item
-                                                nil (format "jing failed: %s"
-                                                            (car (last (split-string (string-trim (concat jerr jout)) "\n"))))
-                                                :warning "RelaxNG"))))
+                                       (py-schematron--jing-result
+                                        jcode (concat jout "\n" jerr) input malformed))
                                used))))))
                    (setq jing-wait take)
                    (cond

@@ -9,6 +9,15 @@ zip files, are on
 
 ## Unreleased
 
+- A RelaxNG schema that jing rejects (for example `duplicate attribute
+  "type"`) is reported as an error on the document's first line, with
+  jing's message. It used to pass in silence: jing checks nothing then,
+  and its errors, about the schema and not the document, were dropped, so
+  the document looked valid.
+- `tools/test.py` runs the ERT tests at once, each in an Emacs of its own:
+  the suite takes about 4 seconds instead of 17. The release script
+  (`tools/release.py`, from py-schematron) runs it.
+
 ## 1.2.0 — 2026-12-15 (py-schematron.py 2.9)
 
 - `M-x py-schematron-reload-schema` makes Emacs take up a changed schema:

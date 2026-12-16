@@ -9,6 +9,15 @@ archivos zip, están en
 
 ## Sin publicar
 
+- Un esquema RelaxNG que jing rechaza (por ejemplo, `duplicate attribute
+  "type"`) aparece como un error en la primera línea del documento, con el
+  mensaje de jing. Antes pasaba en silencio: jing no revisa nada entonces,
+  y sus errores, que son del esquema y no del documento, se descartaban,
+  así que el documento parecía válido.
+- `tools/test.py` corre las pruebas ERT a la vez, cada una en un Emacs
+  propio: la suite tarda unos 4 segundos en vez de 17. El guion de
+  publicación (`tools/release.py`, de py-schematron) lo usa.
+
 ## 1.2.0 — 2026-12-15 (py-schematron.py 2.9)
 
 - `M-x py-schematron-reload-schema` hace que Emacs tome un esquema que

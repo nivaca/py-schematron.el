@@ -93,6 +93,25 @@
     (should (equal (plist-get (car all) :origin) "RelaxNG"))
     (should (= (length some) 1))))
 
+(ert-deftest pysch-jing-result ()
+  "A broken schema is one error on line 1; a plain failure, a warning."
+  (let* ((doc "/tmp/a/d.xml")
+         (broken (py-schematron--jing-result
+                  1 "/tmp/a/s.rng:8607:29: error: duplicate attribute \"type\"\n/tmp/a/s.rng:9:1: error: y\n" doc))
+         (invalid (py-schematron--jing-result 1 "/tmp/a/d.xml:5:12: error: element \"bogus\" not allowed here\n" doc))
+         (failed (py-schematron--jing-result 1 "fatal: /tmp/a/s.rng (No such file or directory)\n" doc))
+         (crashed (py-schematron--jing-result 2 "" doc)))
+    (should (= (length broken) 1))
+    (should (null (plist-get (car broken) :line)))
+    (should (eq (plist-get (car broken) :type) :error))
+    (should (equal (plist-get (car broken) :message)
+                   "The RelaxNG schema has errors, so jing could not check the document: s.rng:8607: duplicate attribute \"type\" (and 1 more)"))
+    (should (equal (mapcar (lambda (i) (plist-get i :line)) invalid) '(5)))
+    (should (string-match-p "jing failed: fatal: .*No such file" (plist-get (car failed) :message)))
+    (should (eq (plist-get (car failed) :type) :warning))
+    (should (string-match-p "exit code 2, with no message" (plist-get (car crashed) :message)))
+    (should-not (py-schematron--jing-result 0 "" doc))))
+
 (ert-deftest pysch-underline ()
   ;; jing's column just after the start tag: from its "<" to the column
   (should (equal (py-schematron--underline "<p>c<bogus/></p>" 12) '(4 . 12)))
@@ -703,6 +722,24 @@ Flymake's own warnings are left out."
                                       (with-current-buffer "*Messages*"
                                         (buffer-substring (line-beginning-position 0) (point-max)))))))
         (delete-process server)))))
+
+(ert-deftest pysch-real-broken-schema ()
+  "A RelaxNG schema that jing rejects is reported on line 1, not taken
+for a valid document."
+  (pysch-test--with-env
+    (unless (getenv "JING") (ert-skip "JING is not set"))
+    ;; the test schema, with its Schematron rule, and type twice on TEI
+    (pysch-test--write "broken.rng"
+                       (string-replace "<oneOrMore><element name=\"p\">"
+                                       "<attribute name=\"type\"/><attribute name=\"type\"/><oneOrMore><element name=\"p\">"
+                                       (pysch-test--rng 2)))
+    (pysch-test--write "doc.xml" "<?xml-model href=\"broken.rng\" type=\"application/xml\" schematypens=\"http://relaxng.org/ns/structure/1.0\"?>\n<TEI xmlns=\"http://www.tei-c.org/ns/1.0\"><bogus/></TEI>\n")
+    (with-current-buffer (pysch-test--open "doc.xml")
+      (let ((ds (pysch-test--check)))
+        (should (= (length ds) 1))
+        (should (= (line-number-at-pos (flymake-diagnostic-beg (car ds))) 1))
+        (should (string-match-p "The RelaxNG schema has errors, so jing could not check the document: broken.rng:[0-9]+: duplicate attribute \"type\""
+                                (flymake-diagnostic-text (car ds))))))))
 
 (ert-deftest pysch-real-refresh-local ()
   "Refresh on a local schema says there is nothing to download."

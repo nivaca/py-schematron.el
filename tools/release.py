@@ -36,7 +36,8 @@ para Zenodo (NOMBRE-VERSIÓN-source.tar.gz).  En orden, el script:
      packaging/RPM-GPG-KEY-REPO, su clave pública;
   2. corre las pruebas (las suites de unittest de los programas, cada archivo
      en un proceso propio, todos a la vez, con tools/test.py; las pruebas ERT
-     del paquete de Emacs; las pruebas unitarias de la extensión); en
+     del paquete de Emacs, cada una en un Emacs propio, también a la vez, con
+     su tools/test.py; las pruebas unitarias de la extensión); en
      py-schematron, si $PY_SCHEMATRON_CORPUS nombra un corpus, también
      tools/corpus-check.py, que compara los resultados con los de la última
      versión en cada documento, y se detiene si alguno cambió
@@ -406,8 +407,8 @@ class Emacs:
         missing = [v for v in ("JING", "PYSCH_TRANG", "FLYCHECK_DIR") if v not in env]
         if missing:
             say(f"  (not set, so some tests are skipped: {', '.join(missing)})")
-        run(e, "--batch", "-Q", "-L", ".", "-l", "test/py-schematron-tests.el",
-            "-f", "ert-run-tests-batch-and-exit", env=env, capture=False)
+        # cada prueba en un Emacs propio, todas a la vez (tools/test.py del paquete)
+        run(sys.executable, "tools/test.py", "--emacs", e, env=env, capture=False)
 
     def build(self, version):
         run(sys.executable, "tools/bundle-zip.py", "--output", str(OUT), capture=False)
