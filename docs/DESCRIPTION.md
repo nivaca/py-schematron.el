@@ -12,7 +12,7 @@ editions of the SMTrad project, after the extension for Visual Studio
 Code had shown what such a tool should do in an editor.  It was called
 py-xmlvalidate until version 0.7.0, and lived in the `emacs/` folder of
 the program's repository until 0.2.0.  Here I explain how it was made, in
-eleven stages.
+twelve stages.
 
 py-schematron.el is free software, under the GNU General Public License,
 version 3 or later, like Emacs itself and Flycheck, which it uses when it
@@ -282,11 +282,33 @@ the converter's last line.
 RelaxNG file from the ODD being edited, or from the ODD of the document's
 schema, and the documents that use it take it up.
 
+12. A broken schema, and the tests at once
+------------------------------------------
+
+The same evening, a new copy of the TEI Stylesheets, from their
+development branch, made a schema that jing rejects: it gave
+att.entryLike the whole of att.typed, so the attribute `type` appeared
+twice.  Emacs said nothing.  jing reports such an error against the
+schema, not the document, and the package kept only jing's lines about
+the document, so every document looked valid while none was checked.
+Since 1.2.1 an error of jing about any other file is reported on the
+document's first line, with jing's message: "The RelaxNG schema has
+errors, so jing could not check the document".  (The bug in the
+Stylesheets I reported to the TEI, as TEIC/Stylesheets#831.)
+
+The tests had come to take 17 seconds, all in one Emacs.  `tools/test.py`
+now runs each test in an Emacs of its own, as many at once as there are
+processors and the slowest first, and the suite takes about 4 seconds.
+It had to find a real Emacs: on my computer `emacs` on the PATH is a
+wrapper that calls emacsclient, and the Emacs in /usr/bin works only
+with its own folder first in the PATH.  The release script, shared with
+py-schematron, runs the tests with it.
+
 Testing
 -------
 
-The package has 58 ERT tests (`test/py-schematron-tests.el`), run in a
-batch Emacs.  Some need no Python: they read the reports of
+The package has 60 ERT tests (`test/py-schematron-tests.el`), each run in
+a batch Emacs of its own, all at once, by `tools/test.py`.  Some need no Python: they read the reports of
 py-schematron.py and jing, find the program (also through a link like
 Straight's), choose the jing command (a program, a `jing.jar`, or the one
 in `JING_JAR`), place problems whose line is missing or past the end,
@@ -296,7 +318,7 @@ the real programs on documents made for each case.  Through Flymake they
 check the lines and underlines, a misspelt element, unsaved changes, a
 check cancelled by a newer one, jing started before py-schematron.py
 from the second check on (with the same problems when the guess of the
-schema is wrong), the ODD of a RelaxNG file found or rejected, a schema
+schema is wrong), a schema that jing rejects, reported on line 1, the ODD of a RelaxNG file found or rejected, a schema
 made again from its newer ODD by a fake converter and taken up by two
 buffers (and not made again when the ODD is older, nor reloaded when the
 converter fails), a remote schema refreshed from a small
@@ -324,5 +346,5 @@ ones it uploaded.  The package was also installed with
 the Latin edition, about 26,000 lines: Flycheck's check took 2.6
 seconds, nxml had the schema 0.7 seconds later and found no errors, and
 inside an `<rdg>` it offered the 123 elements the schema allows there.
-The package has about 1,960 lines of Emacs Lisp, and its tests about
-1,410.
+The package has about 2,000 lines of Emacs Lisp, and its tests about
+1,440, with a runner of 170 lines of Python.

@@ -1,4 +1,4 @@
-# py-schematron.el 1.2.0: descripción
+# py-schematron.el 1.2.1: descripción
 
 ## Análisis
 
@@ -22,7 +22,7 @@ Emacs y los programas leen el RelaxNG, nunca el ODD, y cada copia del esquema se
 
 ## Implementación
 
-Está escrito en Emacs Lisp, en unas 1960 líneas, sin más dependencias que Emacs 31; Flycheck, jing y trang son opcionales.
+Está escrito en Emacs Lisp, en unas 2000 líneas, sin más dependencias que Emacs 31; Flycheck, jing y trang son opcionales.
 
 ### La regla de confianza
 
@@ -50,7 +50,7 @@ Cada versión del paquete lleva su copia de py-schematron.py, que `tools/sync-pl
 
 ## Validación
 
-El paquete tiene 58 pruebas de ERT (`test/py-schematron-tests.el`), que corren en un Emacs sin pantalla. Unas no necesitan Python: leen los informes de py-schematron.py y de jing, buscan el programa (también mediante un enlace como los de Straight), eligen la orden de jing, ubican problemas sin línea o más allá del final y comprueban los arreglos de nxml en un Emacs nuevo, y que cargar el paquete no cambie nada. Las demás ejecutan los programas reales sobre documentos hechos para cada caso, mediante Flymake, Flycheck y trang: las líneas y los subrayados, un elemento mal escrito, el texto sin guardar, la revisión cancelada por otra más nueva, jing arrancado antes que py-schematron.py desde la segunda revisión (con los mismos problemas si la suposición del esquema falla), el ODD de un RelaxNG hallado o descartado, un esquema rehecho desde su ODD más reciente con un conversor falso y tomado por dos buffers (y no rehecho si el ODD es más viejo, ni recargado si el conversor falla), un esquema remoto refrescado desde un pequeño servidor web, el archivo fuera de `trusted-content` (su aviso, las órdenes que se niegan y el rechazo del propio backend), los mensajes con tildes, que no quede ningún proceso ni copia temporal, y que nxml reciba el esquema, ofrezca sus elementos y no pierda un esquema elegido a mano.
+El paquete tiene 60 pruebas de ERT (`test/py-schematron-tests.el`); `tools/test.py` corre cada una en un Emacs sin pantalla propio, todas a la vez, y la suite tarda unos 4 segundos en vez de 17. Unas no necesitan Python: leen los informes de py-schematron.py y de jing, buscan el programa (también mediante un enlace como los de Straight), eligen la orden de jing, ubican problemas sin línea o más allá del final y comprueban los arreglos de nxml en un Emacs nuevo, y que cargar el paquete no cambie nada. Las demás ejecutan los programas reales sobre documentos hechos para cada caso, mediante Flymake, Flycheck y trang: las líneas y los subrayados, un elemento mal escrito, el texto sin guardar, la revisión cancelada por otra más nueva, jing arrancado antes que py-schematron.py desde la segunda revisión (con los mismos problemas si la suposición del esquema falla), un esquema que jing rechaza (desde la 1.2.1 se avisa en la primera línea; antes el documento parecía válido), el ODD de un RelaxNG hallado o descartado, un esquema rehecho desde su ODD más reciente con un conversor falso y tomado por dos buffers (y no rehecho si el ODD es más viejo, ni recargado si el conversor falla), un esquema remoto refrescado desde un pequeño servidor web, el archivo fuera de `trusted-content` (su aviso, las órdenes que se niegan y el rechazo del propio backend), los mensajes con tildes, que no quede ningún proceso ni copia temporal, y que nxml reciba el esquema, ofrezca sus elementos y no pierda un esquema elegido a mano.
 
 En GitHub el paquete se compila con las advertencias tratadas como errores, se revisa con package-lint y se prueba en Linux con cada cambio, y en Windows y macOS cuando se lanza a mano; en Windows se usa la compilación oficial de GNU, descargada y verificada con su SHA-256. Esas pruebas encontraron los problemas de codificación y el del archivo no confiable. `tools/release.py` repite las pruebas antes de publicar y comprueba que lo que se descarga de GitHub sea lo que subió.
 
