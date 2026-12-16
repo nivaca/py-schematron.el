@@ -9,6 +9,8 @@ zip files, are on
 
 ## Unreleased
 
+## 1.2.1 — 2026-12-15 (py-schematron.py 2.9)
+
 - A RelaxNG schema that jing rejects (for example `duplicate attribute
   "type"`) is reported as an error on the document's first line, with
   jing's message. It used to pass in silence: jing checks nothing then,

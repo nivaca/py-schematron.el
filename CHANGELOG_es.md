@@ -9,6 +9,8 @@ archivos zip, están en
 
 ## Sin publicar
 
+## 1.2.1 — 2026-12-15 (py-schematron.py 2.9)
+
 - Un esquema RelaxNG que jing rechaza (por ejemplo, `duplicate attribute
   "type"`) aparece como un error en la primera línea del documento, con el
   mensaje de jing. Antes pasaba en silencio: jing no revisa nada entonces,
