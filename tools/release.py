@@ -26,8 +26,9 @@ está:
 
 Los archivos se hacen en build/release/, no en dist/, y allí van también sus
 firmas y SHA256SUMS; la etiqueta es vVERSION.  De una versión publicada solo quedan
-en dist/ el zip, el .vsix de la extensión y el código fuente del depósito
-para Zenodo (NOMBRE-VERSIÓN-source.tar.gz).  En orden, el script:
+en dist/ el zip y el .vsix de la extensión (el código fuente que se deposita
+en Zenodo, NOMBRE-VERSIÓN-source.zip, tiene los mismos archivos que el zip).
+En orden, el script:
 
   1. comprueba: que está en main, sin nada fuera de un commit, con una etiqueta
      nueva o ya puesta en este commit, que encontró las notas de la versión,
@@ -57,15 +58,15 @@ para Zenodo (NOMBRE-VERSIÓN-source.tar.gz).  En orden, el script:
      versión que ya existe);
   6. descarga cada archivo de GitHub y lo compara con el local;
   7. reúne el depósito para Zenodo en build/zenodo/ (tools/zenodo.py collect:
-     el árbol de la etiqueta, firmado, con SHA256SUMS y la clave pública, cada
-     firma comprobada solo con esa clave), lo sube a Zenodo y lo publica (un
-     DOI nuevo), con el token de $ZENODO_TOKEN o del llavero, salvo con
-     --no-zenodo; con --zenodo-draft queda como borrador, para publicarlo a
-     mano;
-  8. copia a dist/ el zip, el .vsix de la extensión y el código fuente (el
-     .tar.gz del depósito), en lugar de los de versiones anteriores: dist/
-     guarda solo el más nuevo de cada clase (.zip, .vsix, .tar.gz; un .rpm,
-     si lo hubiera), sin firmas ni SHA256SUMS;
+     el árbol de la etiqueta en un .zip, firmado, con SHA256SUMS y la clave
+     pública, cada firma comprobada solo con esa clave), lo sube a Zenodo y
+     lo publica (un DOI nuevo), con el token de $ZENODO_TOKEN o del llavero,
+     salvo con --no-zenodo; con --zenodo-draft queda como borrador, para
+     publicarlo a mano;
+  8. copia a dist/ el zip y el .vsix de la extensión, en lugar de los de
+     versiones anteriores: dist/ guarda solo el más nuevo de cada clase (.zip,
+     .vsix; un .rpm, si lo hubiera), sin firmas ni SHA256SUMS; el código
+     fuente del depósito no (NOMBRE-*-source.tar.gz, de antes, se borra);
   9. borra build/release/ y build/zenodo/ (y build/, si no queda nada más en
      él): GitHub y Zenodo tienen lo que contenían, firmas incluidas.
 
@@ -107,13 +108,15 @@ FORGES = {"GitHub": "github.com"}  # (the only forge where releases are publishe
 # un RPM).  $SIGNING_KEY la cambia solo en una prueba o un caso raro.
 SIGNING_KEY = "81870643CA221AF90C30554EBE6832CD35994948"
 # Lo que se publica se hace y se firma en build/release/, no en dist/; de una versión publicada solo quedan
-# en dist/ el zip, el .vsix y el código fuente, el más nuevo de cada uno.  Al final se borra, con build/zenodo/.
+# en dist/ el zip y el .vsix, el más nuevo de cada uno.  Al final se borra, con build/zenodo/.
 OUT = ROOT / "build" / "release"
 SUMS = OUT / "SHA256SUMS"
 ZENODO_OUT = ROOT / "build" / "zenodo"  # (where tools/zenodo.py collects the deposit)
 DIST = ROOT / "dist"
 # Only these kinds of file are kept in dist/, the newest of each
-DIST_SUFFIXES = (".zip", ".vsix", ".tar.gz")
+DIST_SUFFIXES = (".zip", ".vsix")
+# El código fuente del depósito, que dist/ guardaba antes; el zip tiene lo mismo
+OLD_SOURCE = "{}-[0-9]*-source.tar.gz"
 
 
 #  Quien firma la etiqueta lleva el correo de la clave, para que
@@ -121,12 +124,19 @@ DIST_SUFFIXES = (".zip", ".vsix", ".tar.gz")
 TAGGER = ("-c", "user.email=nivaca@fastmail.com")
 
 
-def keep_in_dist(files: list[Path], dist: Path = DIST) -> list[Path]:
-    """Copy FILES (the zip, the .vsix, the source archive) to DIST, deleting their older versions there: the
+def keep_in_dist(files: list[Path], dist: Path = DIST, repo: str = "") -> list[Path]:
+    """Copy FILES (the zip, the .vsix) to DIST, deleting their older versions there: the
     files of DIST named as each one but with another version.  A file not of DIST_SUFFIXES (a signature,
-    SHA256SUMS) is not copied.
+    SHA256SUMS) is not copied.  With REPO, its source tarballs of older releases
+    (REPO-VERSION-source.tar.gz, a kind no longer kept) are deleted too.
     Return the copies."""
     dist.mkdir(parents=True, exist_ok=True)
+    # lo que dist/ ya no guarda: el código fuente de los depósitos de antes
+    if repo:
+        for old in dist.glob(OLD_SOURCE.format(glob_escape(repo))):
+            if old.is_file():
+                old.unlink()
+                say(f"  {dist.name}/{old.name} deleted (the zip holds the same files)")
     kept = []
     for path in files:
         if not path.name.endswith(DIST_SUFFIXES):
@@ -146,10 +156,9 @@ def keep_in_dist(files: list[Path], dist: Path = DIST) -> list[Path]:
 
 def older_versions(name: str) -> str:
     """The glob of NAME's other versions: py-schematron-v.2.1.zip gives py-schematron-v.*.zip, and
-    ODD2RNG-1.0-source.tar.gz gives ODD2RNG-*-source.tar.gz, validate-schematron-0.6.1.vsix gives
-    validate-schematron-*.vsix."""
+    validate-schematron-0.6.1.vsix gives validate-schematron-*.vsix."""
     # La versión es lo que va de después de "-" o "-v." hasta el sufijo
-    m = re.fullmatch(r"(.+?-(?:v\.)?)\d[\w.]*?((?:-source)?\.(?:zip|vsix|tar\.gz))", name)
+    m = re.fullmatch(r"(.+?-(?:v\.)?)\d[\w.]*?(\.(?:zip|vsix))", name)
     if not m:
         raise Failure(f"No version in {name}")
     return f"{glob_escape(m.group(1))}*{m.group(2)}"
@@ -161,7 +170,7 @@ def glob_escape(text: str) -> str:
 
 def clean_up():
     """Once all is published: build/release/ and build/zenodo/ deleted, and build/ too if nothing else is in it
-    (keep_in_dist has copied the zip, the .vsix and the source to dist/; GitHub and Zenodo have it all)."""
+    (keep_in_dist has copied the zip and the .vsix to dist/; GitHub and Zenodo have it all)."""
     for folder in (OUT, ZENODO_OUT):
         if folder.exists():
             shutil.rmtree(folder)
@@ -689,7 +698,8 @@ def main(argv=None):
         else:
             run(*zenodo, "upload", *([] if args.zenodo_draft else ["--publish"]), capture=False)
         say("== keep in dist/")
-        keep_in_dist([*files, ZENODO_OUT / f"{k.repo}-{version}-source.tar.gz"])
+        # (the Zenodo source zip is not kept: the release zip has the same files)
+        keep_in_dist(files, repo=k.repo)
         say("== clean up")
         clean_up()
         say(f"== {k.repo} {version} released")

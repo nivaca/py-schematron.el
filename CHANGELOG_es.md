@@ -9,6 +9,13 @@ archivos zip, están en
 
 ## Sin publicar
 
+- El depósito de Zenodo lleva el código de la etiqueta en un `.zip`
+  (`py-schematron.el-VERSIÓN-source.zip`, hecho con `git archive`), con su
+  firma, un `SHA256SUMS` firmado y la clave pública; antes era un `.tar.gz`.
+  `dist/` ya no guarda una copia: el ZIP de la versión, que se guarda allí,
+  tiene los mismos archivos. `tools/zenodo.py` sigue aceptando un depósito
+  con `.tar.gz`, como los borradores de antes.
+
 ## 1.2.1 — 2026-12-15 (py-schematron.py 2.9)
 
 - Un esquema RelaxNG que jing rechaza (por ejemplo, `duplicate attribute

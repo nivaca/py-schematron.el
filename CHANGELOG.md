@@ -9,6 +9,13 @@ zip files, are on
 
 ## Unreleased
 
+- The Zenodo deposit holds the source of the tag as a `.zip`
+  (`py-schematron.el-VERSION-source.zip`, made by `git archive`), with its
+  signature, a signed `SHA256SUMS` and the public key; before, it was a
+  `.tar.gz`. `dist/` no longer keeps a copy of it: the ZIP of the release,
+  kept there, has the same files. `tools/zenodo.py` still takes a deposit
+  with a `.tar.gz`, as older drafts have.
+
 ## 1.2.1 — 2026-12-15 (py-schematron.py 2.9)
 
 - A RelaxNG schema that jing rejects (for example `duplicate attribute
