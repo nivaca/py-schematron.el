@@ -39,10 +39,9 @@ archivos zip, están en
   `out/NOMBRE.rng`; los documentos abiertos que se revisan con él lo toman.
 - La ayuda de `py-schematron-refresh-schema` decía que un esquema
   descargado se guarda un día; se guarda hasta que se descarga de nuevo.
-- El guion de publicación (`tools/release.py`) pone la etiqueta con
-  nivaca@fastmail.com, la dirección principal de la clave de firma, como
-  la de quien etiqueta, para que GitHub la muestre como verificada; los
-  commits conservan la suya.
+- El guion de publicación (`tools/release.py`) pone la etiqueta con la
+  dirección de la clave de firma como la de quien etiqueta, para que GitHub
+  la muestre como verificada.
 
 ## 1.1.2 — 2026-12-05 (py-schematron.py 2.9)
 

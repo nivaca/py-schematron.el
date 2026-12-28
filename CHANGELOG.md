@@ -40,10 +40,8 @@ zip files, are on
   up.
 - The help of `py-schematron-refresh-schema` said that a downloaded
   schema is kept for a day; it is kept until it is downloaded again.
-- The release script (`tools/release.py`) makes the tag with
-  nivaca@fastmail.com, the primary address of the signing key, as the
-  tagger's, so that GitHub shows the tag as verified; the commits keep
-  their own address.
+- The release script (`tools/release.py`) makes the tag with the address of
+  the signing key as the tagger's, so that GitHub shows the tag as verified.
 
 ## 1.1.2 — 2026-12-05 (py-schematron.py 2.9)
 
