@@ -7,7 +7,7 @@ zip files, are on
 [py-schematron](https://github.com/nivaca/py-schematron/releases), as
 `emacs-vVERSION`.
 
-## Unreleased
+## 1.3.0 — 2026-12-29 (py-schematron.py 2.10)
 
 - Python 3.14 or later is enough (it was 3.15), for `py-schematron.py`, the
   installers that `M-x py-schematron-setup` runs and the tools.
