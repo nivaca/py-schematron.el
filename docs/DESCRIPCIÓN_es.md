@@ -1,4 +1,4 @@
-# py-schematron.el 1.2.1: descripción
+# py-schematron.el 1.3.0: descripción
 
 ## Análisis
 
@@ -61,6 +61,8 @@ El paquete se probó además instalándolo con `package-vc-install` y con Straig
 Necesita Emacs 31.1 o posterior, y funciona en Linux, macOS y Windows, los tres probados en GitHub. Para revisar necesita py-schematron.py con Python 3.14 o posterior y las bibliotecas saxonche y lxml; lo más simple es el instalador de py-schematron, cuyo Python el paquete usa por su cuenta. jing es opcional, para la estructura RelaxNG: en Linux y macOS como orden, en Windows como `jing.jar` con Java. trang, también opcional, le da el esquema a nxml; `tools/install-trang.py` lo descarga, verifica su SHA-1 y lo instala. Flycheck es opcional; sin él se usa Flymake.
 
 Solo necesita internet para descargar los esquemas remotos la primera vez, o al refrescarlos, y para instalar trang. Nunca escribe en los documentos que revisa.
+
+Hasta la versión 1.2.1 pedía Python 3.15; desde la 1.3.0 basta la 3.14, como en py-schematron 2.10.
 
 ## Ambiente
 

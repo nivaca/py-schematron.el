@@ -12,7 +12,7 @@ editions of the SMTrad project, after the extension for Visual Studio
 Code had shown what such a tool should do in an editor.  It was called
 py-xmlvalidate until version 0.7.0, and lived in the `emacs/` folder of
 the program's repository until 0.2.0.  Here I explain how it was made, in
-twelve stages.
+thirteen stages.
 
 py-schematron.el is free software, under the GNU General Public License,
 version 3 or later, like Emacs itself and Flycheck, which it uses when it
@@ -303,6 +303,15 @@ It had to find a real Emacs: on my computer `emacs` on the PATH is a
 wrapper that calls emacsclient, and the Emacs in /usr/bin works only
 with its own folder first in the PATH.  The release script, shared with
 py-schematron, runs the tests with it.
+
+13. Python 3.14 is enough
+-------------------------
+
+Since 1.3.0 the package asks for Python 3.14 or later, not 3.15, as
+py-schematron 2.10 does, whose program and installers it carries.  The
+package reads the reports as UTF-8, which Python writes by default on
+Windows only from 3.15 on; with 3.14 py-schematron.py now takes care of
+it.
 
 Testing
 -------
