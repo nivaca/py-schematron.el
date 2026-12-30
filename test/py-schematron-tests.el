@@ -1198,6 +1198,14 @@ open buffer reloads it, although the compact file keeps its name."
             (should (equal (py-schematron--odd-source rng2) odd2))))
       (delete-directory dir t))))
 
+(defun pysch-test--converter-calls (file)
+  "The (ODD RNG) pairs that the fake converter noted in FILE, as true names.
+On Windows the same file may come with a short name (RUNNER~1) or with
+backslashes."
+  (mapcar (lambda (line) (mapcar #'file-truename (split-string line " -o ")))
+          (split-string (with-temp-buffer (insert-file-contents file) (buffer-string))
+                        "\n" t)))
+
 (ert-deftest pysch-real-reload-schema ()
   "The command remakes the RelaxNG file from its newer ODD, checks the
 buffer, and checks again the other buffer that uses the same schema."
@@ -1232,8 +1240,8 @@ buffer, and checks again the other buffer that uses the same schema."
            (lambda () (seq-some (lambda (d) (string-match-p "at most 1 p, found 2" (flymake-diagnostic-text d)))
                                 (flymake-diagnostics)))
            (format "the new schema in %s" (buffer-name)) 60)))
-      (should (equal (with-temp-buffer (insert-file-contents calls) (buffer-string))
-                     (format "%s -o %s\n" odd rng)))
+      (should (equal (pysch-test--converter-calls calls)
+                     (list (mapcar #'file-truename (list odd rng)))))
       (pysch-test--wait (lambda () (string-match-p "s.rng reloaded; 1 other buffer checked again"
                                                    (with-current-buffer "*Messages*" (buffer-string))))
                         "the closing message" 10)
@@ -1291,8 +1299,8 @@ only says so."
          (lambda () (seq-some (lambda (d) (string-match-p "at most 1 p, found 2" (flymake-diagnostic-text d)))
                               (flymake-diagnostics)))
          "the new schema" 60))
-      (should (equal (with-temp-buffer (insert-file-contents calls) (buffer-string))
-                     (format "%s -o %s\n" odd rng)))
+      (should (equal (pysch-test--converter-calls calls)
+                     (list (mapcar #'file-truename (list odd rng)))))
       ;; a RelaxNG file that no buffer uses
       (let ((other (expand-file-name "sch/out/other.rng" pysch-test--dir)))
         (py-schematron-make-rng odd other)
@@ -1352,8 +1360,9 @@ and the program's own --about; a missing Python is said, not an error."
 
 (ert-deftest pysch-setup-command ()
   "The installer runs with sh, or with PowerShell on Windows."
+  ;; (en Windows, expand-file-name antepone la unidad: d:/p/...)
   (should (equal (py-schematron--setup-command "/p/installers/" 'gnu/linux)
-                 '("sh" "/p/installers/install.sh")))
+                 (list "sh" (expand-file-name "/p/installers/install.sh"))))
   (should (equal (car (py-schematron--setup-command "/p/installers/" 'windows-nt)) "powershell"))
   (should (member "Bypass" (py-schematron--setup-command "/p/installers/" 'windows-nt)))
   (should (string-suffix-p "install.ps1" (car (last (py-schematron--setup-command "/p/installers/" 'windows-nt))))))
