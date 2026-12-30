@@ -1410,11 +1410,11 @@ chmod +x \"$XDG_DATA_HOME/py-schematron/venv/bin/python\"\n")))
   "A failure quotes the installer's own reason, and lists the common causes."
   (skip-unless (not (eq system-type 'windows-nt)))
   (let ((r (pysch-test--fake-setup
-            "echo 'install.sh: py-schematron needs Python 3.15 or later, and none was found.' >&2\nexit 1\n")))
+            "echo 'install.sh: py-schematron needs Python 3.14 or later, and none was found.' >&2\nexit 1\n")))
     (should (string-search "The installer failed (exit code 1)" (car r)))
     (should (string-search "Common causes:" (car r)))
     (should (seq-find (lambda (m) (and (string-search "exit code 1" m)
-                                       (string-search "needs Python 3.15 or later" m)))
+                                       (string-search "needs Python 3.14 or later" m)))
                       (cdr r)))))
 
 (ert-deftest pysch-setup-real ()

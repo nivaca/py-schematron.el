@@ -9,8 +9,8 @@ zip files, are on
 
 ## Unreleased
 
-- The release script (`tools/release.py`) runs on Python 3.14 or later (it
-  asked for 3.15).
+- Python 3.14 or later is enough (it was 3.15), for `py-schematron.py`, the
+  installers that `M-x py-schematron-setup` runs and the tools.
 - The Zenodo deposit holds the source of the tag as a `.zip`
   (`py-schematron.el-VERSION-source.zip`, made by `git archive`), with its
   signature, a signed `SHA256SUMS` and the public key; before, it was a

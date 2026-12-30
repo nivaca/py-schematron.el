@@ -30,14 +30,14 @@ Emacs except Python (trang is optional, for nxml's schema).
 ## Before you start
 
 The package runs `py-schematron.py`, a Python program, and it needs
-**Python 3.15 or later with two libraries, `saxonche` and `lxml`.**
+**Python 3.14 or later with two libraries, `saxonche` and `lxml`.**
 You install Python yourself (step 1); the two libraries the package can
 install for you, with `M-x py-schematron-setup` (step 2).
 
-1. **Python.** In a terminal, `python3 --version` should print 3.15 or
+1. **Python.** In a terminal, `python3 --version` should print 3.14 or
    higher. If it does not, install Python from your system's packages
-   (`sudo dnf install python3.15`, `sudo apt install python3.15
-   python3.15-venv`) or from <https://www.python.org/downloads/>.
+   (`sudo dnf install python3.14`, `sudo apt install python3.14
+   python3.14-venv`) or from <https://www.python.org/downloads/>.
 
 2. **The libraries.** Once the package is installed (see
    [Installation](#installation)), type `M-x py-schematron-setup`. It runs
@@ -207,7 +207,7 @@ comes with the package, in its `installers/` folder: `install.sh` with
 `sh` on Linux and macOS, `install.ps1` with PowerShell on Windows. It
 asks first. The installer:
 
-- looks for Python 3.15 or later (it does not install Python itself);
+- looks for Python 3.14 or later (it does not install Python itself);
 - makes a Python environment with saxonche and lxml, together with the
   latest release of py-schematron and the two TEI stylesheets that ODD
   schemas need, in one folder:
@@ -242,8 +242,8 @@ the installer downloaded, so ODD schemas need nothing more.
 
 | What the message says | What to do |
 |---|---|
-| *py-schematron needs Python 3.15 or later, and none was found* | Install Python (step 1 of [Before you start](#before-you-start)). If Emacs was already running, restart it: the installer looks for Python on the `PATH` that Emacs gives its processes (`(getenv "PATH")`), which an Emacs started from the desktop may not share with your terminal. Then `M-x py-schematron-setup` again. |
-| *a Python environment could not be made … install python3-venv* | Debian and Ubuntu leave Python's `venv` module out: `sudo apt install python3.15-venv`, then run the command again. |
+| *py-schematron needs Python 3.14 or later, and none was found* | Install Python (step 1 of [Before you start](#before-you-start)). If Emacs was already running, restart it: the installer looks for Python on the `PATH` that Emacs gives its processes (`(getenv "PATH")`), which an Emacs started from the desktop may not share with your terminal. Then `M-x py-schematron-setup` again. |
+| *a Python environment could not be made … install python3-venv* | Debian and Ubuntu leave Python's `venv` module out: `sudo apt install python3.14-venv`, then run the command again. |
 | *the latest release could not be found*, *URLError*, *timed out*, or *Could not find a version that satisfies the requirement saxonche* | The installer could not reach GitHub or PyPI: check the connection (or the proxy) and try again. If PyPI has no saxonche for your system and Python, install the libraries by hand with another Python (step 2). |
 | *sh could not be started* (or *powershell could not be started*) | The installer needs `sh` or PowerShell. Install the libraries by hand (step 2). |
 | *the package's installers/ folder is missing* | The package was installed without it (a recipe that takes only the `.el` files, say). Install it as [Installation](#installation) says, or install the libraries by hand. |

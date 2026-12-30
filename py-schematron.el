@@ -101,7 +101,7 @@
 nil, the default, means the one that py-schematron's installer made,
 if it is installed (see `py-schematron--installer-python'), or else
 \"python3\".  Or a file name, such as
-\"~/.venvs/schematron/bin/python\".  Python 3.15 or later is needed."
+\"~/.venvs/schematron/bin/python\".  Python 3.14 or later is needed."
   :type '(choice (const :tag "Automatic: the installer's, or python3" nil)
                  (string :tag "Interpreter")))
 
@@ -518,7 +518,7 @@ started), stdout and stderr.  NAME names the process."
         (funcall callback nil "" "")
      (condition-case e
         (let ((proc
-               ;; py-schematron.py writes UTF-8 (Python 3.15 and later do),
+               ;; py-schematron.py writes UTF-8 (with any Python),
                ;; whatever the system's code page, as on Windows
                (let ((coding-system-for-read 'utf-8)
                      (coding-system-for-write 'utf-8-unix))
@@ -1773,7 +1773,7 @@ file (Straight builds the package from links to its clone), as for
 (defun py-schematron--setup-command (folder &optional system)
   "The command line that runs py-schematron's installer in FOLDER.
 SYSTEM is `system-type' unless given.  install.sh (Linux, macOS) and
-install.ps1 (Windows) find Python 3.15 or later and run install.py
+install.ps1 (Windows) find Python 3.14 or later and run install.py
 with it."
   (if (eq (or system system-type) 'windows-nt)
       ;; PowerShell no ejecuta scripts sin firmar salvo con Bypass
@@ -1827,9 +1827,9 @@ If it worked, check again the buffers where `py-schematron-mode' is on."
                                     (format ": it ended, but there is no %s" python)
                                   "")
                                 (concat
-                                 "Common causes: no Python 3.15 or later (install it, then run\n"
+                                 "Common causes: no Python 3.14 or later (install it, then run\n"
                                  "M-x py-schematron-setup again); no venv module (Debian, Ubuntu:\n"
-                                 "sudo apt install python3.15-venv); no internet, or GitHub or PyPI\n"
+                                 "sudo apt install python3.14-venv); no internet, or GitHub or PyPI\n"
                                  "unreachable (the installer downloads the release, the TEI\n"
                                  "stylesheets, saxonche and lxml).  See the README, \"Before you start\".\n"))))))))
       (cond
@@ -1854,7 +1854,7 @@ If it worked, check again the buffers where `py-schematron-mode' is on."
   "Install saxonche and lxml with py-schematron's installer.
 It runs the copy of the installer that comes with this package
 \(installers/install.sh, or install.ps1 on Windows), after asking.
-The installer finds Python 3.15 or later and makes, in a folder of
+The installer finds Python 3.14 or later and makes, in a folder of
 its own, a Python environment with saxonche and lxml, together with
 the latest release of py-schematron and its commands; while
 `py-schematron-python' is nil, the package then uses that Python by
@@ -1875,7 +1875,7 @@ is asked."
       (user-error "py-schematron: the installer is already running (see %s)" py-schematron--setup-buffer))
     (when (or (not (called-interactively-p 'any))
               (yes-or-no-p
-               (format "Install py-schematron in %s, with saxonche and lxml?  It needs Python 3.15 or later and the internet, and adds the commands py-schematron.py and py-schematron-all.py.  "
+               (format "Install py-schematron in %s, with saxonche and lxml?  It needs Python 3.14 or later and the internet, and adds the commands py-schematron.py and py-schematron-all.py.  "
                        (py-schematron--installer-home))))
       (with-current-buffer buffer
         (let ((inhibit-read-only t))

@@ -39,7 +39,7 @@ Semántica implementada (subconjunto deliberado de ISO Schematron):
     patterns/reglas abstractos, diagnostics, xsl:key, sqf:fix (Quick Fixes de oXygen: no afectan
     a los veredictos).
 
-Requisitos: Python 3.15 o posterior; pip install saxonche lxml
+Requisitos: Python 3.14 o posterior; pip install saxonche lxml
             odds/extract-isosch.xsl + common/functions.xsl (TEI Stylesheets)
             junto a este script, solo si se usa -o.
 """
@@ -60,13 +60,20 @@ from contextlib import ExitStack
 from copy import deepcopy
 from pathlib import Path
 
-# Python 3.15 o posterior (como dicen el README y los instaladores). Se comprueba antes de
+# Python 3.14 o posterior (como dicen el README y los instaladores). Se comprueba antes de
 # importar lxml y saxonche, para que con un Python más antiguo el mensaje
 # sea claro: error de entorno, código 3 (la extensión de VS Code lo muestra).
-if sys.version_info < (3, 15):
-    print(f"py-schematron.py necesita Python 3.15 o posterior; este es Python "
+if sys.version_info < (3, 14):
+    print(f"py-schematron.py necesita Python 3.14 o posterior; este es Python "
           f"{sys.version.split()[0]}.", file=sys.stderr)
     sys.exit(3)
+
+# Hasta la 3.14 Python escribe en la codificación del sistema (cp1252 en Windows),
+# y los complementos leen UTF-8, que desde la 3.15 es lo normal
+if sys.version_info < (3, 15):
+    for _salida in (sys.stdout, sys.stderr):
+        if hasattr(_salida, "reconfigure"):
+            _salida.reconfigure(encoding="utf-8", errors=_salida.errors)
 
 from lxml import etree
 from saxonche import PySaxonProcessor

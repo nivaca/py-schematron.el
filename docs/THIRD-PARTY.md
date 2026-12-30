@@ -16,7 +16,7 @@ What the package runs with
 |---|---|---|
 | [GNU Emacs](https://www.gnu.org/software/emacs/) 31.1 or later, with the libraries it includes (Flymake, nxml-mode, `xsd-regexp`, `rng-xsd`, `compile`, `xref`, `cl-lib`, `seq`, `lisp-mnt`) | The editor, and the Flymake backend, the nxml schema and the rest of the package | GPL-3.0-or-later |
 | [Flycheck](https://www.flycheck.org/) (optional) | The checker used instead of Flymake when Flycheck is installed | GPL-3.0-or-later |
-| [Python](https://www.python.org/) 3.15 or later, with its standard library | Runs `py-schematron.py` | Python Software Foundation License (PSF-2.0) |
+| [Python](https://www.python.org/) 3.14 or later, with its standard library | Runs `py-schematron.py` | Python Software Foundation License (PSF-2.0) |
 | [saxonche](https://pypi.org/project/saxonche/) (SaxonC-HE, by Saxonica) | Evaluates the Schematron rules with XPath 3.1, in `py-schematron.py` | Mozilla Public License 2.0 (MPL-2.0) |
 | [lxml](https://lxml.de/) | Finds the line and the `xml:id` of each offence, in `py-schematron.py` | BSD-3-Clause |
 | [libxml2](https://gitlab.gnome.org/GNOME/libxml2) and [libxslt](https://gitlab.gnome.org/GNOME/libxslt) | The C libraries under lxml (included in its wheels) | MIT |

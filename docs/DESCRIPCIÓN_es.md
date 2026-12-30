@@ -38,7 +38,7 @@ Emacs en Windows lee la salida de los procesos con la página de códigos del si
 
 ### Instalar saxonche y lxml desde Emacs
 
-Las dos bibliotecas no pueden viajar con el paquete, porque están compiladas para cada sistema y cada versión de Python, y saxonche sola pesa casi 40 MB. El paquete lleva en cambio una copia de los instaladores de py-schematron, en `installers/`, y `M-x py-schematron-setup` la ejecuta después de preguntar: `install.sh` con `sh`, o `install.ps1` con PowerShell en Windows, siempre desde su propia carpeta, porque la del búfer puede no existir o ser remota. Lo que escribe el instalador aparece en el búfer `*py-schematron install*` a medida que llega. Si falla, el búfer y el área de eco dan sus últimas líneas (por ejemplo, que no encontró Python 3.15) y las causas habituales; si funciona, el paquete vuelve a revisar los búferes abiertos, o avisa de que `py-schematron-python` sigue nombrando otro Python. La copia de py-schematron.py encuentra además las hojas de TEI que descargó el instalador.
+Las dos bibliotecas no pueden viajar con el paquete, porque están compiladas para cada sistema y cada versión de Python, y saxonche sola pesa casi 40 MB. El paquete lleva en cambio una copia de los instaladores de py-schematron, en `installers/`, y `M-x py-schematron-setup` la ejecuta después de preguntar: `install.sh` con `sh`, o `install.ps1` con PowerShell en Windows, siempre desde su propia carpeta, porque la del búfer puede no existir o ser remota. Lo que escribe el instalador aparece en el búfer `*py-schematron install*` a medida que llega. Si falla, el búfer y el área de eco dan sus últimas líneas (por ejemplo, que no encontró Python 3.14) y las causas habituales; si funciona, el paquete vuelve a revisar los búferes abiertos, o avisa de que `py-schematron-python` sigue nombrando otro Python. La copia de py-schematron.py encuentra además las hojas de TEI que descargó el instalador.
 
 ### La rapidez de la revisión
 
@@ -58,7 +58,7 @@ El paquete se probó además instalándolo con `package-vc-install` y con Straig
 
 ## Plataforma
 
-Necesita Emacs 31.1 o posterior, y funciona en Linux, macOS y Windows, los tres probados en GitHub. Para revisar necesita py-schematron.py con Python 3.15 o posterior y las bibliotecas saxonche y lxml; lo más simple es el instalador de py-schematron, cuyo Python el paquete usa por su cuenta. jing es opcional, para la estructura RelaxNG: en Linux y macOS como orden, en Windows como `jing.jar` con Java. trang, también opcional, le da el esquema a nxml; `tools/install-trang.py` lo descarga, verifica su SHA-1 y lo instala. Flycheck es opcional; sin él se usa Flymake.
+Necesita Emacs 31.1 o posterior, y funciona en Linux, macOS y Windows, los tres probados en GitHub. Para revisar necesita py-schematron.py con Python 3.14 o posterior y las bibliotecas saxonche y lxml; lo más simple es el instalador de py-schematron, cuyo Python el paquete usa por su cuenta. jing es opcional, para la estructura RelaxNG: en Linux y macOS como orden, en Windows como `jing.jar` con Java. trang, también opcional, le da el esquema a nxml; `tools/install-trang.py` lo descarga, verifica su SHA-1 y lo instala. Flycheck es opcional; sin él se usa Flymake.
 
 Solo necesita internet para descargar los esquemas remotos la primera vez, o al refrescarlos, y para instalar trang. Nunca escribe en los documentos que revisa.
 

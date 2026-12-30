@@ -35,8 +35,8 @@ administrador.
 
 import sys
 
-if sys.version_info < (3, 15):
-    sys.exit(f"install-trang.py needs Python 3.15 or later; this is "
+if sys.version_info < (3, 14):
+    sys.exit(f"install-trang.py needs Python 3.14 or later; this is "
              f"Python {sys.version.split()[0]}.")
 
 import argparse  # noqa: E402

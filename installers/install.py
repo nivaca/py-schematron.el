@@ -8,7 +8,7 @@
                        [--bin CARPETA] [--force] [--uninstall]
     python3 install.py --link [--bin CARPETA] [--force] [--uninstall]
 
-Necesita Python 3.15 o posterior, y solo su biblioteca estándar: install.sh
+Necesita Python 3.14 o posterior, y solo su biblioteca estándar: install.sh
 (Linux, macOS) e install.ps1 (Windows) buscan ese Python y lo ejecutan con
 él.  No pide derechos de administrador, y deja en paz el Python del sistema.
 Los complementos de los editores llevan una copia de installers/ y la
@@ -62,7 +62,15 @@ NAME = "py-schematron"
 # The description of --help (the module docstring is the Spanish one)
 DESCRIPTION = ("Install py-schematron on Linux, macOS or Windows, or link a clone's "
                "scripts as commands (--link), or remove them (--uninstall).")
-MINIMUM = (3, 15)
+MINIMUM = (3, 14)
+
+# Hasta la 3.14 Python escribe en la codificación del sistema (cp1252 en Windows),
+# y los complementos leen UTF-8, que desde la 3.15 es lo normal
+if sys.version_info < (3, 15):
+    for _salida in (sys.stdout, sys.stderr):
+        if hasattr(_salida, "reconfigure"):
+            _salida.reconfigure(encoding="utf-8", errors=_salida.errors)
+
 GITHUB = "https://github.com/nivaca/py-schematron"
 AGENT = {"User-Agent": "py-schematron-installer"}
 # The program's files, in a release zip or a clone
@@ -205,7 +213,7 @@ def make_venv(venv: Path) -> Path:
         venv_module.EnvBuilder(with_pip=True, upgrade_deps=False).create(venv)
     except (ImportError, subprocess.CalledProcessError, OSError) as e:
         raise SystemExit(f"install.py: a Python environment could not be made ({e}). On Debian "
-                         f"and Ubuntu, install python3-venv (or python3.15-venv) and try again.") from None
+                         f"and Ubuntu, install python3-venv (or python3.14-venv) and try again.") from None
     python = python_of(venv)
     if not python.exists():
         raise SystemExit(f"install.py: the environment has no Python ({python})")
@@ -398,8 +406,8 @@ def link_python() -> str | None:
     (#!/usr/bin/env python3), or None if it has what they need."""
     python = shutil.which("python3")
     if not python:
-        return "there is no python3 on the PATH; the scripts need one (3.15 or later), with saxonche and lxml."
-    probe = subprocess.run([python, "-c", "import sys; assert sys.version_info >= (3, 15), "
+        return "there is no python3 on the PATH; the scripts need one (3.14 or later), with saxonche and lxml."
+    probe = subprocess.run([python, "-c", "import sys; assert sys.version_info >= (3, 14), "
                             "sys.version.split()[0]; import saxonche, lxml"],
                            capture_output=True, text=True)
     if probe.returncode == 0:
@@ -408,7 +416,7 @@ def link_python() -> str | None:
     why = (probe.stderr.strip().splitlines() or ["it cannot run them"])[-1]
     return (f"the scripts will run with {python}, which can't run them yet ({why}). Install the "
             f"libraries for it ({python} -m pip install --user saxonche lxml), or put first on your "
-            f"PATH a Python 3.15 or later that has them, such as a virtual environment's bin/.")
+            f"PATH a Python 3.14 or later that has them, such as a virtual environment's bin/.")
 
 
 def link(args) -> int:
