@@ -9,7 +9,7 @@ archivos zip, están en
 
 ## 1.3.1 — 2027-01-01 (py-schematron.py 2.11)
 
-- La documentación, revisada en español y en inglés: redacción más llana, y
+- La documentación, revisada en español y en inglés: redacción más sucinta, y
   comillas “ ” en español.
 - Su copia de `py-schematron.py` es la de la 2.11, que funciona como la
   2.10.
