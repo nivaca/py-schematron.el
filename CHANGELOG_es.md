@@ -7,6 +7,13 @@ archivos zip, están en
 [py-schematron](https://github.com/nivaca/py-schematron/releases), como
 `emacs-vVERSION`.
 
+## 1.3.1 — 2027-01-01 (py-schematron.py 2.11)
+
+- La documentación, revisada en español y en inglés: redacción más llana, y
+  comillas “ ” en español.
+- Su copia de `py-schematron.py` es la de la 2.11, que funciona como la
+  2.10.
+
 ## 1.3.0 — 2026-12-29 (py-schematron.py 2.10)
 
 - Basta Python 3.14 o posterior (antes, 3.15), para `py-schematron.py`,
@@ -67,7 +74,7 @@ archivos zip, están en
   `tools/zenodo.py`: el instalador descarga solo de GitHub.
 - Las pruebas en Windows y macOS corren solo cuando el flujo se inicia a
   mano.
-- Los textos en español dicen «línea de comandos».
+- Los textos en español dicen “línea de comandos”.
 
 ## 1.1.0 — 2026-12-01 (py-schematron.py 2.8)
 
@@ -94,7 +101,7 @@ archivos zip, están en
   instalador real en una carpeta personal temporal.
 
 - La copia de py-schematron.py concuerda en número en su informe de
-  texto cuando hay una sola infracción («1 infracción», no «1 infracciones»).
+  texto cuando hay una sola infracción (“1 infracción”, no “1 infracciones”).
 
 - `tools/zenodo.py`: la descripción del depósito es ahora el README entero
   de la etiqueta, en HTML. El borrador recibe además el colaborador (el
@@ -243,8 +250,7 @@ archivos zip, están en
   nivaca/py-schematron.el, en Codeberg y GitHub; las direcciones antiguas
   redirigen a él. Con Straight:
 
-  ```elisp
-  (use-package py-schematron
+  ```elisp (use-package py-schematron
     :straight (:host codeberg :repo "nivaca/py-schematron.el" :depth 1)
     :hook (nxml-mode . py-schematron-mode))
   ```

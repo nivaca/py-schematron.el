@@ -7,6 +7,12 @@ zip files, are on
 [py-schematron](https://github.com/nivaca/py-schematron/releases), as
 `emacs-vVERSION`.
 
+## 1.3.1 — 2027-01-01 (py-schematron.py 2.11)
+
+- The documentation was revised, in English and in Spanish: plainer wording,
+  no contractions, and curly quotes in the Spanish.
+- Its copy of `py-schematron.py` is that of 2.11, which works as 2.10.
+
 ## 1.3.0 — 2026-12-29 (py-schematron.py 2.10)
 
 - Python 3.14 or later is enough (it was 3.15), for `py-schematron.py`, the
@@ -65,7 +71,7 @@ zip files, are on
   from it too: the installer downloads from GitHub alone.
 - The tests on Windows and macOS run only when the workflow is started by
   hand.
-- Spanish texts say «línea de comandos» for the command line.
+- Spanish texts say “línea de comandos” for the command line.
 
 ## 1.1.0 — 2026-12-01 (py-schematron.py 2.8)
 
@@ -94,14 +100,14 @@ zip files, are on
 - The copy of py-schematron.py agrees in number in its text report when
   there is one offender ("1 infracción", not "1 infracciones").
 
-- `tools/zenodo.py`: the description of the deposit is now the whole
-  README of the tag, in HTML. The draft also gets the contributor (the
-  project leader), the languages, the copyright, the repository on GitHub,
-  the programming language and the development status, these last through
-  Zenodo's records API (its deposit API doesn't take them). The token can
-  be kept in the desktop keyring (`secret-tool store --label="Zenodo
-  token" service zenodo`) instead of `$ZENODO_TOKEN`; `tools/zenodo.py
-  check-token` says whether there is one.
+- `tools/zenodo.py`: the description of the deposit is now the whole README
+  of the tag, in HTML. The draft also gets the contributor (the project
+  leader), the languages, the copyright, the repository on GitHub, the
+  programming language and the development status, these last through
+  Zenodo's records API (its deposit API does not take them). The token can
+  be kept in the desktop keyring
+  (`secret-tool store --label="Zenodo token" service zenodo`) instead of
+  `$ZENODO_TOKEN`; `tools/zenodo.py check-token` says whether there is one.
 
 - `tools/zenodo.py` prepares the deposit of a release for Zenodo. `collect`
   puts in `build/zenodo/` the tree of the tag as
@@ -231,8 +237,7 @@ zip files, are on
   the program, now py-schematron. Its repository is nivaca/py-schematron.el
   on Codeberg and GitHub; the old addresses redirect to it. With Straight:
 
-  ```elisp
-  (use-package py-schematron
+  ```elisp (use-package py-schematron
     :straight (:host codeberg :repo "nivaca/py-schematron.el" :depth 1)
     :hook (nxml-mode . py-schematron-mode))
   ```
